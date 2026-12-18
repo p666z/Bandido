@@ -117,6 +117,17 @@ function App() {
     try { localStorage.setItem('bandido-image-history', JSON.stringify(gallery.slice(0, 30))); }
     catch { /* browser storage can be disabled or full */ }
   }, [gallery]);
+  useEffect(() => {
+    const targets = document.querySelectorAll<HTMLElement>('.reveal');
+    if (!('IntersectionObserver' in window)) { targets.forEach((item) => item.classList.add('is-visible')); return; }
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) { observer.unobserve(entry.target); entry.target.classList.add('is-visible'); }
+      });
+    }, { threshold: 0.14, rootMargin: '0px 0px -36px 0px' });
+    targets.forEach((item) => observer.observe(item));
+    return () => observer.disconnect();
+  }, [location.pathname, posts.length]);
   const changeTheme = (name: string) => {
     if (!themes.some(([id]) => id === name)) return;
     setTheme(name);
@@ -166,11 +177,11 @@ function App() {
     <Routes>
       <Route path="/" element={<>
         <main>
-          <section className="hero"><div className="eyebrow">عناية رجالية • بغداد</div><h1>حضورك يبدأ<br/><em>من التفاصيل.</em></h1><p>منتجات BANDIDO ومحتوى موثق من الحساب الرسمي، بوصف عربي يحافظ على المعلومات المنشورة.</p><Link className="cta" to="/posts">اكتشف المنشورات <ArrowLeft size={18}/></Link><div className="hero-mark">B<span>.</span></div></section>
-          <section className="intro"><span className="eyebrow">العلامة</span><h2>أسلوب واضح.<br/>عناية بلا مبالغة.</h2><p>لا نضيف أسعارًا أو مواصفات أو أرقام تفاعل غير موثقة.</p></section>
-          <section className="product"><div className="section-head"><span>من الحساب الرسمي</span><Link to="/posts">عرض المنشورات <ArrowLeft size={16}/></Link></div><PostCard post={visiblePosts[0]} enabled={!!runtime}/></section>
-          <section className="notice"><ShieldCheck/><div><b>معلومات موثقة</b><p>{connection} · لا نعرض أرقام إعجاب أو مشاهدة مصطنعة.</p></div></section>
-          <section className="shortcuts"><Link to="/gallery"><ImagePlus/> مساحة الصور</Link><Link to="/admin"><ShieldCheck/> لوحة الإدارة</Link></section>
+          <section className="hero reveal"><img className="hero-logo" src="/Bandido/icons/favicon.svg" alt="شعار BANDIDO"/><div className="eyebrow">عناية رجالية • بغداد</div><h1>BANDIDO</h1><p className="hero-tagline">التفاصيل تصنع الفرق.</p><Link className="cta" to="/posts">استكشف <ArrowLeft size={18}/></Link><button className="scroll-cue" onClick={() => document.getElementById('brand-details')?.scrollIntoView({ behavior: 'smooth' })} aria-label="انزل للمحتوى"><span/></button></section>
+          <section className="intro reveal" id="brand-details"><span className="eyebrow">العلامة</span><h2>أسلوبك.<br/>على طريقتك.</h2></section>
+          <section className="product reveal"><div className="section-head"><span>من BANDIDO</span><Link to="/posts">المنشورات <ArrowLeft size={16}/></Link></div><PostCard post={visiblePosts[0]} enabled={!!runtime}/></section>
+          <section className="notice reveal"><ShieldCheck/><div><b>محتوى من الحساب الرسمي</b><p className="sr-only" role="status">{connection}</p></div></section>
+          <section className="shortcuts reveal"><Link to="/gallery"><ImagePlus/> معرض الصور</Link><Link to="/posts"><Instagram/> المنشورات</Link></section>
         </main><Footer/>
       </>}/>
       <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{posts.length ? `${posts.length} منشورًا منشورًا من قاعدة Firebase.` : 'المتاح حاليًا منشور موثق واحد فقط. استيراد بقية المنشورات يحتاج تصدير Instagram أو صورًا وروابط مصرحًا بها.'}</p>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime}/>)}</main>}/>
