@@ -1,0 +1,14 @@
+{
+  "name": "BANDIDO Iraq",
+  "short_name": "BANDIDO",
+  "lang": "ar",
+  "dir": "rtl",
+  "start_url": "/Bandido/",
+  "scope": "/Bandido/",
+  "display": "standalone",
+  "background_color": "#151513",
+  "theme_color": "#151513",
+  "icons": [
+    { "src": "/Bandido/icons/favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}

@@ -1,0 +1,11 @@
+name = "bandido-firebase-config"
+main = "src/index.ts"
+compatibility_date = "2026-12-18"
+workers_dev = true
+
+[vars]
+# GitHub Pages site origin. This is public and used only for browser CORS.
+SITE_ORIGIN = "https://p666z.github.io"
+
+# Set FIREBASE_* values as Worker secrets from the Wrangler/Cloudflare prompt.
+# These Firebase Web values are public client config when returned by /firebase-config.

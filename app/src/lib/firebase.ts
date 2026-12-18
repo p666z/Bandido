@@ -1,0 +1,30 @@
+import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
+import { getAuth, type Auth } from 'firebase/auth';
+import { getFirestore, type Firestore } from 'firebase/firestore';
+import { getStorage, type FirebaseStorage } from 'firebase/storage';
+
+export interface FirebaseRuntime { app: FirebaseApp; auth: Auth; db: Firestore; storage: FirebaseStorage }
+export interface FirebasePublicConfig {
+  apiKey: string; authDomain: string; projectId: string; storageBucket: string;
+  messagingSenderId: string; appId: string;
+}
+
+const workerUrl = (import.meta.env.VITE_BANDIDO_WORKER_URL as string | undefined)?.replace(/\/$/, '');
+let pending: Promise<FirebaseRuntime> | undefined;
+
+export function getFirebaseRuntime(): Promise<FirebaseRuntime> {
+  if (!workerUrl) return Promise.reject(new Error('Cloudflare Worker URL is not configured.'));
+  if (!pending) pending = fetch(`${workerUrl}/firebase-config`, { cache: 'no-store' })
+    .then(async (response) => {
+      if (!response.ok) throw new Error(`Firebase configuration unavailable (${response.status}).`);
+      return response.json() as Promise<FirebasePublicConfig>;
+    })
+    .then((config) => {
+      const app = getApps()[0] ?? initializeApp(config);
+      return { app, auth: getAuth(app), db: getFirestore(app), storage: getStorage(app) };
+    })
+    .catch((error) => { pending = undefined; throw error; });
+  return pending;
+}
+
+export const getWorkerUrl = () => workerUrl;

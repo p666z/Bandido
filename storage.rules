@@ -1,0 +1,29 @@
+rules_version = '2';
+service firebase.storage {
+  match /b/{bucket}/o {
+    function signedIn() { return request.auth != null; }
+    function admin() { return signedIn() && request.auth.token.admin == true; }
+    function validImage() {
+      return request.resource != null
+        && request.resource.size <= 15 * 1024 * 1024
+        && request.resource.contentType.matches('image/(jpeg|png|webp|avif)');
+    }
+    function validVideo() {
+      return request.resource != null
+        && request.resource.size <= 60 * 1024 * 1024
+        && request.resource.contentType.matches('video/(mp4|webm|quicktime)');
+    }
+
+    match /posts/{postId}/{fileName} {
+      allow read: if admin() || firestore.get(/databases/(default)/documents/posts/$(postId)).data.status == 'published';
+      allow create, update: if admin() && (validImage() || validVideo());
+      allow delete: if admin();
+    }
+    match /generated/{uid}/{fileName} {
+      allow read: if admin() || (signedIn() && request.auth.uid == uid);
+      allow create, update: if admin() && validImage();
+      allow delete: if admin();
+    }
+    match /{allPaths=**} { allow read, write: if false; }
+  }
+}

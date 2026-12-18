@@ -1,0 +1,45 @@
+{
+  "rules": {
+    ".read": false,
+    ".write": false,
+    "posts": {
+      ".indexOn": ["status", "publishedAt"],
+      ".read": "(auth != null && auth.token.admin === true) || (query.orderByChild === 'status' && query.equalTo === 'published')",
+      "$postId": {
+        ".read": "(auth != null && auth.token.admin === true) || data.child('status').val() === 'published'",
+        ".write": "auth != null && auth.token.admin === true",
+        ".validate": "newData.hasChildren(['status', 'title'])",
+        "status": { ".validate": "newData.isString() && (newData.val() === 'draft' || newData.val() === 'published' || newData.val() === 'trash')" },
+        "title": { ".validate": "newData.isString() && newData.val().length <= 180" }
+      }
+    },
+    "settings": {
+      "publicTheme": {
+        ".read": true,
+        ".write": "auth != null && auth.token.admin === true",
+        ".validate": "newData.isString() && (newData.val() === 'signature' || newData.val() === 'minimal' || newData.val() === 'heritage')"
+      },
+      "$other": {
+        ".read": "auth != null && auth.token.admin === true",
+        ".write": "auth != null && auth.token.admin === true"
+      }
+    },
+    "likes": {
+      "$postId": {
+        "$uid": {
+          ".read": "auth != null && auth.uid === $uid",
+          ".write": "auth != null && auth.uid === $uid && ((!data.exists() && newData.val() === true && root.child('posts').child($postId).child('status').val() === 'published') || (data.exists() && !newData.exists()))",
+          ".validate": "newData.val() === true"
+        }
+      }
+    },
+    "analytics": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    },
+    "admin_activity": {
+      ".read": "auth != null && auth.token.admin === true",
+      ".write": "auth != null && auth.token.admin === true"
+    }
+  }
+}

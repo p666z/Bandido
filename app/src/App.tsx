@@ -1,3 +1,438 @@
-import{useState}from'react';import{Link,Route,Routes}from'react-router-dom';import{ArrowLeft,Menu,X,Instagram,Heart,ShieldCheck,ImagePlus,Sun,Moon,Leaf}from'lucide-react';
-const post={id:'DhEEGgxhCpl',title:'واكس بانديدو — الإصدار رقم 6',desc:'تصفيف فوق المتوسط مع لمعة قوية.',caption:'بانديدو الإصدار الجديد واكس رقم 6 تصفيف فوق المتوسط مع لمعه قويه',url:'https://www.instagram.com/bandido_iraq2/p/DhEEGgxhCpl/',date:'17 ديسمبر 2026'};
-function App(){const[theme,setTheme]=useState(localStorage.getItem('bandido-theme')||'signature'),[menu,setMenu]=useState(false),[liked,setLiked]=useState(false);const themeSet=(t:string)=>{setTheme(t);localStorage.setItem('bandido-theme',t)};return <div className={'app '+theme} dir="rtl"><header><button className="icon" onClick={()=>setMenu(!menu)} aria-label="القائمة">{menu?<X/>:<Menu/>}</button><Link className="wordmark" to="/">BANDIDO<span>IRAQ</span></Link><a className="icon" href="https://www.instagram.com/bandido_iraq2/" aria-label="Instagram"><Instagram/></a></header>{menu&&<nav className="drawer"><button onClick={()=>setMenu(false)} className="close">×</button><Link to="/">الرئيسية</Link><Link to="/posts">المنشورات</Link><Link to="/gallery">معرض الصور</Link><Link to="/admin">الإدارة</Link><h3>اختر الثيم</h3><div className="themes">{[['signature','Signature'],['minimal','Minimal'],['heritage','Heritage']].map(([id,n])=><button onClick={()=>themeSet(id)} key={id}>{n}</button>)}</div></nav>}<Routes><Route path="/" element={<><main><section className="hero"><div className="eyebrow">عناية رجالية • بغداد</div><h1>حضورك يبدأ<br/><em>من التفاصيل.</em></h1><p>منتجات BANDIDO للعناية الرجالية — اكتشف المجموعة من مصادرها الأصلية.</p><Link className="cta" to="/posts">اكتشف المنشورات <ArrowLeft size={18}/></Link><div className="hero-mark">B<span>.</span></div></section><section className="intro"><span className="eyebrow">العلامة</span><h2>أسلوب واضح.<br/>عناية بلا مبالغة.</h2><p>محتوى المتجر مرتبط بمنشورات الحساب الرسمي، من دون اختلاق أسعار أو مواصفات غير منشورة.</p></section><section className="product"><div className="section-head"><span>من الحساب الرسمي</span><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div><article className="card"><div className="photo"><span>الصورة الأصلية غير متاحة بعد</span><b>BANDIDO №6</b></div><div className="card-body"><small>{post.date}</small><h3>{post.title}</h3><p>{post.desc}</p><div className="actions"><a href={post.url} target="_blank" rel="noreferrer">عرض المنشور الأصلي <ArrowLeft size={16}/></a><button onClick={()=>setLiked(!liked)} aria-label="إعجاب"><Heart fill={liked?'currentColor':'none'}/></button></div></div></article></section><section className="notice"><ShieldCheck/><div><b>معلومات موثقة</b><p>لا تظهر أسعار أو أعداد إعجاب ومشاهدة غير مؤكدة.</p></div></section></main><footer><span className="wordmark">BANDIDO</span><p>بغداد · تواصل عبر الحساب الرسمي</p><a href="https://www.instagram.com/bandido_iraq2/">Instagram ↗</a></footer></>}/><Route path="/posts" element={<main className="page"><span className="eyebrow">المحتوى الرسمي</span><h1>المنشورات</h1><p>المنشور الذي أمكن التحقق من وصفه الكامل. بقية المنشورات تنتظر استيرادًا موثقًا للصور والتعليقات.</p><article className="card"><div className="photo"><span>لم تُستورد الصورة الأصلية</span><b>BANDIDO №6</b></div><div className="card-body"><h2>{post.title}</h2><p>{post.desc}</p><blockquote>{post.caption}</blockquote><a href={post.url} target="_blank" rel="noreferrer">المصدر على Instagram ↗</a></div></article></main>}/><Route path="/gallery" element={<main className="page"><ImagePlus/><h1>معرض الصور</h1><p>توليد الصور غير مهيأ بعد. أضف مزودًا آمنًا على الخادم لعرض النتائج الحقيقية هنا.</p><button disabled className="cta">المزود غير مهيأ</button></main>}/><Route path="/admin" element={<main className="page"><ShieldCheck/><h1>لوحة الإدارة</h1><p>تسجيل الإدارة يتطلب إعداد Firebase Auth وادعاء صلاحية admin. لا توجد بيانات اعتماد مضمّنة.</p><label>البريد الإلكتروني<input type="email" placeholder="admin@example.com"/></label><label>كلمة المرور<input type="password" placeholder="تُرسل إلى Firebase بعد الإعداد"/></label><button disabled className="cta">أكمل إعداد Firebase لتسجيل الدخول</button></main>}/><Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/></Routes></div>};export default App;
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { Link, Route, Routes, useParams, useLocation } from 'react-router-dom';
+import {
+  addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs,
+  limit, onSnapshot, orderBy, query, serverTimestamp, setDoc, updateDoc, where, writeBatch,
+  type Firestore,
+} from 'firebase/firestore';
+import {
+  getIdTokenResult, onAuthStateChanged, signInAnonymously,
+  signInWithEmailAndPassword, signOut, type Auth, type User,
+} from 'firebase/auth';
+import { deleteObject, getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
+import {
+  ArrowLeft, Heart, ImagePlus, Instagram, Menu, ShieldCheck, X, LogOut,
+  Upload, Trash2, RotateCcw, Sparkles, Pencil, Check,
+} from 'lucide-react';
+import { getFirebaseRuntime, getWorkerUrl, type FirebaseRuntime } from './lib/firebase';
+import { ImageCarousel, type GalleryImage } from './components/ImageCarousel';
+import { instagramPostId, isOfficialBandidoRecord, isInstagramPostUrl, usableMedia } from './lib/instagram-import';
+
+interface Post {
+  id: string;
+  title: string;
+  description?: string;
+  caption?: string;
+  category?: string;
+  status?: 'draft' | 'published' | 'trash' | string;
+  media?: GalleryImage[];
+  instagramUrl?: string;
+  publishedAt?: string | { toDate: () => Date };
+  deletedAt?: string;
+}
+interface Activity { id: string; action?: string; postId?: string; createdAt?: string; }
+const themes = [['signature', 'Signature'], ['minimal', 'Minimal'], ['heritage', 'Heritage']];
+const verifiedPost: Post = {
+  id: 'DhEEGgxhCpl',
+  title: 'واكس بانديدو — الإصدار رقم 6',
+  description: 'تصفيف فوق المتوسط مع لمعة قوية.',
+  caption: 'بانديدو الإصدار الجديد واكس رقم 6 تصفيف فوق المتوسط مع لمعه قويه',
+  status: 'fallback',
+  instagramUrl: 'https://www.instagram.com/bandido_iraq2/p/DhEEGgxhCpl/',
+};
+
+function formatDate(value?: Post['publishedAt']) {
+  if (!value) return 'التاريخ غير متوفر';
+  const date = typeof value === 'string' ? new Date(value) : value.toDate();
+  if (Number.isNaN(date.getTime())) return 'التاريخ غير متوفر';
+  return new Intl.DateTimeFormat('ar-IQ', { dateStyle: 'medium' }).format(date);
+}
+async function deleteLikesForPost(db: Firestore, postId: string) {
+  while (true) {
+    const snapshot = await getDocs(query(collection(db, 'likes', postId, 'users'), limit(450)));
+    if (snapshot.empty) return;
+    const batch = writeBatch(db);
+    snapshot.docs.forEach((entry) => batch.delete(entry.ref));
+    await batch.commit();
+  }
+}
+
+async function logAdmin(db: Firestore, uid: string, action: string, postId?: string) {
+  try {
+    await addDoc(collection(db, 'admin_activity'), {
+      uid, action, ...(postId ? { postId } : {}), createdAt: new Date().toISOString(),
+    });
+  } catch { /* activity audit must not make the primary action fail */ }
+}
+
+function App() {
+  const location = useLocation();
+  const [posts, setPosts] = useState<Post[]>([]);
+  const [globalTheme, setGlobalTheme] = useState('signature');
+  const previousGlobalTheme = useRef<string | null>(null);
+  const [theme, setTheme] = useState(localStorage.getItem('bandido-theme') || 'signature');
+  const [drawer, setDrawer] = useState(false);
+  const [runtime, setRuntime] = useState<FirebaseRuntime | null>(null);
+  const [connection, setConnection] = useState('جارٍ الاتصال بإعدادات الموقع…');
+  const [gallery, setGallery] = useState<GalleryImage[]>(() => {
+    try { return usableMedia(JSON.parse(localStorage.getItem('bandido-image-history') || '[]')); }
+    catch { return []; }
+  });
+  const [prompt, setPrompt] = useState('');
+  const [count, setCount] = useState(1);
+  const [generation, setGeneration] = useState('');
+  const [generating, setGenerating] = useState(false);
+
+  useEffect(() => {
+    let stopPosts = () => {};
+    let stopSettings = () => {};
+    let active = true;
+    getFirebaseRuntime().then((services) => {
+      if (!active) return;
+      setRuntime(services);
+      setConnection('متصل بـFirebase عبر Worker');
+      stopPosts = onSnapshot(
+        query(collection(services.db, 'posts'), where('status', '==', 'published'), orderBy('publishedAt', 'desc')),
+        (snapshot) => setPosts(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Post))),
+        () => setConnection('تعذر تحميل المنشورات — راجع قواعد Firebase والفهرس.'),
+      );
+      stopSettings = onSnapshot(doc(services.db, 'settings', 'public'), (snapshot) => {
+        const selected = snapshot.data()?.globalTheme;
+        if (typeof selected === 'string' && themes.some(([id]) => id === selected)) {
+          const shouldApply = previousGlobalTheme.current === null || previousGlobalTheme.current !== selected;
+          previousGlobalTheme.current = selected;
+          setGlobalTheme(selected);
+          if (shouldApply) { setTheme(selected); localStorage.setItem('bandido-theme', selected); }
+        }
+      }, () => setConnection('تعذر مزامنة إعدادات الثيم.'));
+    }).catch(() => setConnection('الإعداد غير مربوط: أضف عنوان Cloudflare Worker بعد نشره.'));
+    return () => { active = false; stopPosts(); stopSettings(); };
+  }, []);
+  useEffect(() => {
+    if (runtime && location.pathname !== '/admin' && !runtime.auth.currentUser) {
+      void signInAnonymously(runtime.auth).catch(() => {});
+    }
+  }, [runtime, location.pathname]);
+  useEffect(() => {
+    try { localStorage.setItem('bandido-image-history', JSON.stringify(gallery.slice(0, 30))); }
+    catch { /* browser storage can be disabled or full */ }
+  }, [gallery]);
+  const changeTheme = (name: string) => {
+    if (!themes.some(([id]) => id === name)) return;
+    setTheme(name);
+    localStorage.setItem('bandido-theme', name);
+  };
+  const visiblePosts = posts.length ? posts : [verifiedPost];
+
+  const generate = async (event: FormEvent) => {
+    event.preventDefault();
+    setGenerating(true);
+    setGeneration('جارٍ إرسال الطلب إلى مزود الصور…');
+    try {
+      const base = getWorkerUrl();
+      if (!base) throw new Error('عنوان Worker غير مضبوط بعد.');
+      const response = await fetch(`${base}/generate-image`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ prompt: prompt.trim(), count }),
+      });
+      const data = await response.json() as { images?: unknown; message?: string; error?: string };
+      if (!response.ok) throw new Error(data.message || (data.error === 'image_provider_not_configured' ? 'واجهة المعرض جاهزة، لكن مزود إنشاء الصور ومفتاحه غير مهيأين على Worker.' : 'تعذر تنفيذ الطلب.'));
+      if (!Array.isArray(data.images)) throw new Error('استجابة مزود الصور غير صالحة.');
+      const items = usableMedia(data.images);
+      if (!items.length) throw new Error('لم يرجع المزود روابط صور صالحة.');
+      setGallery((old) => [...items.map((item) => ({ ...item, prompt: item.prompt || prompt.trim() })), ...old].slice(0, 30));
+      setGeneration(`اكتمل إنشاء ${items.length} صورة.`);
+    } catch (error) {
+      setGeneration(error instanceof Error ? error.message : 'تعذر إنشاء الصورة.');
+    } finally { setGenerating(false); }
+  };
+
+  return <div className={`app ${theme}`} dir="rtl">
+    <header>
+      <button className="icon" onClick={() => setDrawer(!drawer)} aria-label={drawer ? 'إغلاق القائمة' : 'فتح القائمة'}>{drawer ? <X/> : <Menu/>}</button>
+      <Link className="wordmark" to="/">BANDIDO<span>IRAQ</span></Link>
+      <a className="icon" href="https://www.instagram.com/bandido_iraq2/" aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram/></a>
+    </header>
+    {drawer && <nav className="drawer" aria-label="القائمة الرئيسية">
+      <button onClick={() => setDrawer(false)} className="close" aria-label="إغلاق">×</button>
+      <Link onClick={() => setDrawer(false)} to="/">الرئيسية</Link>
+      <Link onClick={() => setDrawer(false)} to="/posts">المنشورات</Link>
+      <Link onClick={() => setDrawer(false)} to="/gallery">معرض الصور</Link>
+      <Link onClick={() => setDrawer(false)} to="/admin">الإدارة</Link>
+      <h3>اختر مظهرك</h3>
+      <div className="themes">{themes.map(([id, label]) => <button key={id} className={`theme-sample ${id}`} aria-pressed={theme === id} onClick={() => changeTheme(id)}>{label}</button>)}</div>
+      {globalTheme && <small>الثيم العام الحالي: {globalTheme}</small>}
+    </nav>}
+    <Routes>
+      <Route path="/" element={<>
+        <main>
+          <section className="hero"><div className="eyebrow">عناية رجالية • بغداد</div><h1>حضورك يبدأ<br/><em>من التفاصيل.</em></h1><p>منتجات BANDIDO ومحتوى موثق من الحساب الرسمي، بوصف عربي يحافظ على المعلومات المنشورة.</p><Link className="cta" to="/posts">اكتشف المنشورات <ArrowLeft size={18}/></Link><div className="hero-mark">B<span>.</span></div></section>
+          <section className="intro"><span className="eyebrow">العلامة</span><h2>أسلوب واضح.<br/>عناية بلا مبالغة.</h2><p>لا نضيف أسعارًا أو مواصفات أو أرقام تفاعل غير موثقة.</p></section>
+          <section className="product"><div className="section-head"><span>من الحساب الرسمي</span><Link to="/posts">عرض المنشورات <ArrowLeft size={16}/></Link></div><PostCard post={visiblePosts[0]} enabled={!!runtime}/></section>
+          <section className="notice"><ShieldCheck/><div><b>معلومات موثقة</b><p>{connection} · لا نعرض أرقام إعجاب أو مشاهدة مصطنعة.</p></div></section>
+          <section className="shortcuts"><Link to="/gallery"><ImagePlus/> مساحة الصور</Link><Link to="/admin"><ShieldCheck/> لوحة الإدارة</Link></section>
+        </main><Footer/>
+      </>}/>
+      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{posts.length ? `${posts.length} منشورًا منشورًا من قاعدة Firebase.` : 'المتاح حاليًا منشور موثق واحد فقط. استيراد بقية المنشورات يحتاج تصدير Instagram أو صورًا وروابط مصرحًا بها.'}</p>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime}/>)}</main>}/>
+      <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
+      <Route path="/gallery" element={<main className="page"><span className="eyebrow">NAZ · استوديو الصور</span><h1>معرض الصور</h1><p>أسهم وتنقل باللمس ونافذة كاملة وسجل محلي. لا نعرض صورًا وهمية؛ يلزم تهيئة مزود توليد مصرح على Worker.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر النتائج الحقيقية هنا بعد تهيئة مزود التوليد.</span></div>}</main>}/>
+      <Route path="/admin" element={<AdminGate/>}/>
+      <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
+    </Routes>
+  </div>;
+}
+
+function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
+  const [liked, setLiked] = useState(false);
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    if (!enabled || post.status === 'fallback') return;
+    let stopAuth = () => {};
+    let stopLike = () => {};
+    getFirebaseRuntime().then(({ auth, db }) => {
+      stopAuth = onAuthStateChanged(auth, (user) => {
+        stopLike();
+        if (!user) { setLiked(false); return; }
+        stopLike = onSnapshot(doc(db, 'likes', post.id, 'users', user.uid), (snapshot) => setLiked(snapshot.exists()), () => setLiked(false));
+      });
+    }).catch(() => setLiked(false));
+    return () => { stopAuth(); stopLike(); };
+  }, [post.id, enabled]);
+  const toggleLike = async () => {
+    if (!enabled || post.status === 'fallback' || busy) return;
+    setBusy(true);
+    try {
+      const { auth, db } = await getFirebaseRuntime();
+      const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
+      const likeRef = doc(db, 'likes', post.id, 'users', user.uid);
+      const exists = await getDoc(likeRef);
+      if (exists.exists()) { await deleteDoc(likeRef); setLiked(false); }
+      else { await setDoc(likeRef, { createdAt: serverTimestamp() }); setLiked(true); }
+    } catch { /* Firebase rules and Auth protect this operation */ }
+    finally { setBusy(false); }
+  };
+  return <article className="card">
+    <div className="photo">{post.media?.length ? <ImageCarousel images={post.media}/> : <><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
+    <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3><p>{post.description || ''}</p>{post.caption && <blockquote>{post.caption}</blockquote>}
+      <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<button aria-label={liked ? 'إزالة الإعجاب' : 'إعجاب'} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/></button><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
+    </div>
+  </article>;
+}
+
+function PostDetail({ posts, enabled }: { posts: Post[]; enabled: boolean }) {
+  const { postId } = useParams();
+  const post = posts.find((item) => item.id === postId) || (postId === verifiedPost.id ? verifiedPost : null);
+  if (!post) return <main className="page"><h1>المنشور غير متاح</h1><Link to="/posts">رجوع للمنشورات</Link></main>;
+  return <main className="page"><span className="eyebrow">تفاصيل المنشور</span><PostCard post={post} enabled={enabled}/><Link to="/posts">رجوع للمنشورات</Link></main>;
+}
+
+function AdminGate() {
+  const [runtime, setRuntime] = useState<FirebaseRuntime | null>(null);
+  const [admin, setAdmin] = useState<User | null>(null);
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [checking, setChecking] = useState(true);
+  useEffect(() => {
+    let stop = () => {};
+    let live = true;
+    getFirebaseRuntime().then((services) => {
+      if (!live) return;
+      setRuntime(services);
+      stop = onAuthStateChanged(services.auth, async (user) => {
+        if (!user) { setAdmin(null); setChecking(false); return; }
+        try {
+          const token = await getIdTokenResult(user, true);
+          if (token.claims.admin === true) setAdmin(user);
+          else { setAdmin(null); await signOut(services.auth); setError('هذا الحساب لا يحمل صلاحية المدير.'); }
+        } catch { setAdmin(null); setError('تعذر التحقق من صلاحيات الحساب.'); }
+        finally { setChecking(false); }
+      });
+    }).catch(() => { setError('Worker وإعداد Firebase غير مهيأين بعد.'); setChecking(false); });
+    return () => { live = false; stop(); };
+  }, []);
+  const login = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!runtime) return;
+    setBusy(true); setError('');
+    try {
+      const credential = await signInWithEmailAndPassword(runtime.auth, email, password);
+      const claims = await getIdTokenResult(credential.user, true);
+      if (claims.claims.admin !== true) {
+        await signOut(runtime.auth);
+        throw new Error('هذا الحساب غير مخوّل كمدير.');
+      }
+      setAdmin(credential.user);
+    } catch (caught) { setError(caught instanceof Error ? caught.message : 'تعذر تسجيل الدخول.'); }
+    finally { setBusy(false); }
+  };
+  if (admin && runtime) return <AdminPanel db={runtime.db} auth={runtime.auth} storage={runtime.storage} user={admin} onSignOut={() => signOut(runtime.auth)}/>;
+  return <main className="page admin-login"><ShieldCheck/><span className="eyebrow">مساحة الإدارة المحمية</span><h1>تسجيل المدير</h1><p>تتحقق الواجهة من Firebase custom claim ‏<code>admin: true</code>، وتفرض قواعد Firestore وStorage الصلاحية من جهة الخادم.</p>{checking && <p>جارٍ التحقق من الجلسة…</p>}{!getWorkerUrl() && <p className="alert">Worker Cloudflare لم يُربط بعد. يلزم نشره وضبط إعداد Firebase.</p>}<form onSubmit={login}><label>البريد الإلكتروني<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label>كلمة المرور<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required/></label><button className="cta" disabled={busy || !runtime || checking}>{busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}</button></form>{error && <p role="alert" className="alert">تعذر التحقق من الحساب أو الاتصال. راجع Firebase وإعداد المدير.</p>}</main>;
+}
+
+function AdminPanel({ db, auth, storage, user, onSignOut }: { db: Firestore; auth: Auth; storage: FirebaseStorage; user: User; onSignOut: () => Promise<void> }) {
+  const [items, setItems] = useState<Post[]>([]);
+  const [activity, setActivity] = useState<Activity[]>([]);
+  const [title, setTitle] = useState('');
+  const [description, setDescription] = useState('');
+  const [caption, setCaption] = useState('');
+  const [category, setCategory] = useState('غير مصنف');
+  const [instagramUrl, setInstagramUrl] = useState('');
+  const [editing, setEditing] = useState<Post | null>(null);
+  const [globalTheme, setGlobalTheme] = useState('signature');
+  const [message, setMessage] = useState('');
+  const [busy, setBusy] = useState(false);
+  useEffect(() => {
+    const stopPosts = onSnapshot(collection(db, 'posts'), (snapshot) => setItems(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Post))), () => setMessage('قواعد Firestore منعت قراءة الإدارة.'));
+    const stopSettings = onSnapshot(doc(db, 'settings', 'public'), (snapshot) => {
+      const value = snapshot.data()?.globalTheme;
+      if (typeof value === 'string' && themes.some(([id]) => id === value)) setGlobalTheme(value);
+    });
+    const stopActivity = onSnapshot(query(collection(db, 'admin_activity'), orderBy('createdAt', 'desc')), (snapshot) => setActivity(snapshot.docs.slice(0, 8).map((item) => ({ id: item.id, ...item.data() } as Activity))));
+    return () => { stopPosts(); stopSettings(); stopActivity(); };
+  }, [db]);
+  const create = async (event: FormEvent) => {
+    event.preventDefault();
+    setBusy(true); setMessage('');
+    try {
+      if (instagramUrl.trim() && !isInstagramPostUrl(instagramUrl.trim())) throw new Error('يجب إدخال رابط منشور Instagram رسمي صحيح.');
+      const record = await addDoc(collection(db, 'posts'), {
+        title: title.trim(), description: description.trim(), caption: caption.trim(), category: category.trim() || 'غير مصنف',
+        instagramUrl: instagramUrl.trim(), status: 'draft', media: [], slug: title.trim().toLowerCase().replace(/\s+/g, '-'),
+        createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+      });
+      await logAdmin(db, user.uid, 'create-draft', record.id);
+      setTitle(''); setDescription(''); setCaption(''); setInstagramUrl(''); setMessage('حُفظ المنشور كمسودة.');
+    } catch { setMessage('تعذر إنشاء المسودة؛ راجع صلاحيات Firestore.'); }
+    finally { setBusy(false); }
+  };
+  const importJson = async (file?: File) => {
+    if (!file) return;
+    setBusy(true); setMessage('');
+    let imported = 0, duplicate = 0, invalid = 0, missingMedia = 0;
+    try {
+      const records: unknown = JSON.parse(await file.text());
+      if (!Array.isArray(records)) throw new Error('يجب أن يكون ملف JSON مصفوفة منشورات.');
+      for (const raw of records) {
+        if (!raw || typeof raw !== 'object') { invalid++; continue; }
+        const item = raw as Record<string, unknown>;
+        const url = String(item.instagramUrl || item.url || '');
+        const id = instagramPostId(item.id || item.shortcode, url);
+        if (!id || !isOfficialBandidoRecord(item, url)) { invalid++; continue; }
+        const media = usableMedia(item.media || item.images);
+        if (!media.length) missingMedia++;
+        const postRef = doc(db, 'posts', id);
+        if ((await getDoc(postRef)).exists()) { duplicate++; continue; }
+        const originalCaption = String(item.caption || '');
+        await setDoc(postRef, {
+          title: String(item.title || originalCaption.slice(0, 90) || `منشور ${id}`).slice(0, 180),
+          description: String(item.description || '').slice(0, 2000), caption: originalCaption.slice(0, 5000),
+          category: String(item.category || 'يحتاج مراجعة').slice(0, 120), status: 'draft', instagramUrl: url,
+          media, createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        });
+        imported++;
+      }
+      await logAdmin(db, user.uid, 'instagram-import', undefined);
+      setMessage(`تقرير الاستيراد — أضيف ${imported} كمسودة، مكرر ${duplicate}، غير صالح ${invalid}، بلا صور ${missingMedia}.`);
+    } catch (caught) { setMessage(caught instanceof Error ? caught.message : 'تعذر قراءة الملف.'); }
+    finally { setBusy(false); }
+  };
+  const saveEdit = async (event: FormEvent) => {
+    event.preventDefault();
+    if (!editing) return;
+    setBusy(true);
+    try {
+      if (editing.instagramUrl && !isInstagramPostUrl(editing.instagramUrl)) throw new Error('يجب إدخال رابط منشور Instagram رسمي صحيح.');
+      await updateDoc(doc(db, 'posts', editing.id), {
+        title: editing.title.trim(), description: editing.description || '', caption: editing.caption || '',
+        category: editing.category || 'غير مصنف', instagramUrl: editing.instagramUrl || '', updatedAt: new Date().toISOString(),
+      });
+      await logAdmin(db, user.uid, 'edit-post', editing.id);
+      setEditing(null); setMessage('تم حفظ التعديلات.');
+    } catch { setMessage('تعذر حفظ التعديلات.'); }
+    finally { setBusy(false); }
+  };
+  const changeStatus = async (post: Post, status: string) => {
+    try {
+      await updateDoc(doc(db, 'posts', post.id), {
+        status, updatedAt: new Date().toISOString(),
+        ...(status === 'published' ? { publishedAt: new Date().toISOString(), deletedAt: deleteField() } : {}),
+        ...(status === 'trash' ? { deletedAt: new Date().toISOString() } : {}),
+        ...(post.status === 'trash' && status === 'draft' ? { deletedAt: deleteField() } : {}),
+      });
+      await logAdmin(db, user.uid, status === 'trash' ? 'move-to-trash' : status === 'published' ? 'publish-post' : 'restore-post', post.id);
+      setMessage(status === 'trash' ? 'نُقل المنشور إلى سلة المحذوفات.' : status === 'published' ? 'نُشر المنشور.' : 'استُعيد كمسودة.');
+    } catch { setMessage('تعذر تغيير حالة المنشور.'); }
+  };
+  const uploadMedia = async (post: Post, files: FileList | null) => {
+    if (!files?.length) return;
+    setBusy(true);
+    const created: GalleryImage[] = [];
+    try {
+      for (const file of Array.from(files)) {
+        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.');
+        const safeName = file.name.replace(/[^\w.-]/g, '_');
+        const objectPath = `posts/${post.id}/${crypto.randomUUID()}-${safeName}`;
+        const result = await uploadBytes(ref(storage, objectPath), file, { contentType: file.type });
+        created.push({ url: await getDownloadURL(result.ref), alt: file.name, path: objectPath });
+      }
+      await updateDoc(doc(db, 'posts', post.id), { media: arrayUnion(...created), updatedAt: new Date().toISOString() });
+      await logAdmin(db, user.uid, 'upload-media', post.id);
+      setMessage(`تم رفع ${created.length} صورة.`);
+    } catch (caught) { setMessage(caught instanceof Error ? caught.message : 'تعذر الرفع. تحقق من خطة Firebase Storage وقواعده.'); }
+    finally { setBusy(false); }
+  };
+  const removeMedia = async (post: Post, image: GalleryImage) => {
+    if (!window.confirm('إزالة هذه الصورة من المنشور؟')) return;
+    try {
+      if (image.path) await deleteObject(ref(storage, image.path));
+      await updateDoc(doc(db, 'posts', post.id), { media: arrayRemove(image), updatedAt: new Date().toISOString() });
+      await logAdmin(db, user.uid, 'remove-media', post.id);
+      setMessage('أزيلت الصورة.');
+    } catch { setMessage('تعذرت إزالة الصورة أو الملف.'); }
+  };
+  const permanentlyDelete = async (post: Post) => {
+    if (!window.confirm(`حذف «${post.title}» نهائيًا؟ لا يمكن التراجع.`)) return;
+    setBusy(true);
+    try {
+      for (const image of post.media || []) {
+        if (!image.path) continue;
+        try { await deleteObject(ref(storage, image.path)); }
+        catch (error) { if (!(error && typeof error === 'object' && 'code' in error && error.code === 'storage/object-not-found')) throw error; }
+      }
+      await deleteLikesForPost(db, post.id);
+      await deleteDoc(doc(db, 'posts', post.id));
+      await logAdmin(db, user.uid, 'permanent-delete', post.id);
+      setMessage('حُذف المنشور ووسائطه نهائيًا.');
+    } catch { setMessage('تعذر الحذف النهائي؛ تحقق من صلاحيات التخزين أو أعد المحاولة.'); }
+    finally { setBusy(false); }
+  };
+  const publishTheme = async (value: string) => {
+    try {
+      await setDoc(doc(db, 'settings', 'public'), { globalTheme: value, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
+      await logAdmin(db, user.uid, 'global-theme', undefined);
+      setMessage('نُشر الثيم العام وسيصل للزوار مباشرة.');
+    } catch { setMessage('تعذر نشر الثيم؛ راجع قواعد Firestore.'); }
+  };
+  const publishedCount = items.filter((item) => item.status === 'published').length;
+  const draftCount = items.filter((item) => item.status === 'draft').length;
+  const trash = items.filter((item) => item.status === 'trash');
+  const activeItems = items.filter((item) => item.status !== 'trash');
+  return <main className="page admin-panel">
+    <div className="admin-head"><div><span className="eyebrow">إدارة المحتوى</span><h1>لوحة BANDIDO</h1><small>{user.email}</small></div><button onClick={() => void onSignOut()} className="secondary"><LogOut/> خروج</button></div>
+    <section className="admin-section"><h2>نظرة عامة</h2><p>كل المنشورات: {items.length} · منشور: {publishedCount} · مسودة: {draftCount} · سلة: {trash.length}</p></section>
+    <section className="admin-section"><h2>الثيم العام</h2><p>التغيير يُزامن لحظيًا للزوار عبر Firestore.</p><div className="themes">{themes.map(([id, label]) => <button key={id} aria-pressed={globalTheme === id} onClick={() => publishTheme(id)}>{label}{globalTheme === id ? ' ✓' : ''}</button>)}</div></section>
+    <section className="admin-section"><h2>إضافة منشور</h2><form onSubmit={create}><label>العنوان<input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={180}/></label><label>الوصف<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000}/></label><label>التصنيف<input value={category} onChange={(event) => setCategory(event.target.value)} maxLength={120}/></label><label>النص الأصلي<input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={5000}/></label><label>رابط Instagram<input type="url" value={instagramUrl} onChange={(event) => setInstagramUrl(event.target.value)} placeholder="https://www.instagram.com/..."/></label><button className="cta" disabled={busy}>حفظ كمسودة</button></form></section>
+    <section className="admin-section"><h2>استيراد Instagram مصرح به</h2><p>ارفع ملف JSON من تصدير تملكه أو بيانات مصرح بها. يمنع التكرار ويستورد العناصر كمسودات للمراجعة.</p><label className="file-button"><Upload/> اختر ملف JSON<input type="file" accept="application/json,.json" disabled={busy} onChange={(event) => { void importJson(event.target.files?.[0]); event.currentTarget.value = ''; }}/></label></section>
+    <section className="admin-section"><h2>المنشورات ({activeItems.length})</h2>{activeItems.map((post) => <article className="admin-row-wrap" key={post.id}><div className="admin-row"><span>{post.title} <small>{post.status || 'draft'} · {post.category || 'غير مصنف'}</small></span><button onClick={() => setEditing({ ...post })} aria-label="تعديل المنشور"><Pencil/></button><label className="file-button compact"><Upload/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadMedia(post, event.target.files); event.currentTarget.value = ''; }}/></label>{post.status === 'published' ? <button onClick={() => void changeStatus(post, 'draft')}>إلغاء النشر</button> : <button onClick={() => void changeStatus(post, 'published')}>نشر</button>}<button onClick={() => void changeStatus(post, 'trash')} aria-label="نقل للسلة"><Trash2/></button></div>{post.media?.map((image, index) => <div className="media-row" key={`${image.url}-${index}`}><img src={image.url} alt={image.alt} loading="lazy"/><span>{image.alt}</span><button onClick={() => void removeMedia(post, image)} aria-label="إزالة الصورة">إزالة</button></div>)}{editing?.id === post.id && <form className="edit-form" onSubmit={saveEdit}><label>العنوان<input value={editing.title} onChange={(event) => setEditing({ ...editing, title: event.target.value })} required maxLength={180}/></label><label>الوصف<textarea value={editing.description || ''} onChange={(event) => setEditing({ ...editing, description: event.target.value })}/></label><label>التصنيف<input value={editing.category || ''} onChange={(event) => setEditing({ ...editing, category: event.target.value })}/></label><label>النص الأصلي<textarea value={editing.caption || ''} onChange={(event) => setEditing({ ...editing, caption: event.target.value })}/></label><label>رابط Instagram<input value={editing.instagramUrl || ''} onChange={(event) => setEditing({ ...editing, instagramUrl: event.target.value })}/></label><button className="secondary" disabled={busy}><Check/> حفظ</button><button type="button" className="secondary" onClick={() => setEditing(null)}>إلغاء</button></form>}</article>)}</section>
+    <section className="admin-section"><h2>سلة المحذوفات ({trash.length})</h2>{trash.map((post) => <div className="admin-row" key={post.id}><span>{post.title}</span><button onClick={() => void changeStatus(post, 'draft')} aria-label="استعادة"><RotateCcw/></button><button disabled={busy} onClick={() => void permanentlyDelete(post)}>حذف نهائي</button></div>)}</section>
+    <section className="admin-section"><h2>سجل النشاط الأخير</h2>{activity.length ? activity.map((item) => <p key={item.id}>{item.action} {item.postId ? `· ${item.postId}` : ''} · {item.createdAt || ''}</p>) : <p>لا توجد أحداث مسجلة بعد.</p>}</section>
+    <p role="status" aria-live="polite">{message}</p>
+  </main>;
+}
+
+function Footer() {
+  return <footer><span className="wordmark">BANDIDO</span><p>بغداد · تواصل عبر الحساب الرسمي</p><a href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer">Instagram ↗</a></footer>;
+}
+export default App;
