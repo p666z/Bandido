@@ -11,7 +11,7 @@ import {
 } from 'firebase/auth';
 import { deleteObject, getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
 import {
-  ArrowLeft, Heart, ImagePlus, Instagram, Menu, ShieldCheck, X, LogOut,
+  ArrowLeft, Heart, ImagePlus, Instagram, Menu, Newspaper, ShieldCheck, X, LogOut,
   Upload, Trash2, RotateCcw, Sparkles, Pencil, Check,
 } from 'lucide-react';
 import { getFirebaseRuntime, getWorkerUrl, type FirebaseRuntime } from './lib/firebase';
@@ -34,6 +34,7 @@ interface Post {
 }
 interface Activity { id: string; action?: string; postId?: string; createdAt?: string; }
 const themes = [['signature', 'Signature'], ['minimal', 'Minimal'], ['heritage', 'Heritage']];
+const logo = `${import.meta.env.BASE_URL}icons/logo.jpg`;
 const verifiedPost: Post = {
   id: 'DhEEGgxhCpl',
   title: 'واكس بانديدو — الإصدار رقم 6',
@@ -69,6 +70,7 @@ async function logAdmin(db: Firestore, uid: string, action: string, postId?: str
 
 function App() {
   const location = useLocation();
+  const isHome = location.pathname === '/';
   const [posts, setPosts] = useState<Post[]>([]);
   const [globalTheme, setGlobalTheme] = useState('signature');
   const previousGlobalTheme = useRef<string | null>(null);
@@ -173,7 +175,7 @@ function App() {
   return <div className={`app ${theme}`} dir="rtl">
     <header>
       <button className="icon" onClick={() => setDrawer(!drawer)} aria-label={drawer ? 'إغلاق القائمة' : 'فتح القائمة'}>{drawer ? <X/> : <Menu/>}</button>
-      <Link className="brand-link" to="/" aria-label="BANDIDO Iraq"><img src="/Bandido/brand/bandido-logo.webp" alt=""/><span className="wordmark">BANDIDO<small>IRAQ</small></span></Link>
+      {isHome ? <span className="header-spacer"/> : <Link className="wordmark" to="/">BANDIDO<span>IRAQ</span></Link>}
       <a className="icon" href="https://www.instagram.com/bandido_iraq2/" aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram/></a>
     </header>
     {drawer && <nav className="drawer" aria-label="القائمة الرئيسية">
@@ -188,17 +190,25 @@ function App() {
     </nav>}
     <Routes>
       <Route path="/" element={<>
-        <main>
-          <section className="hero reveal"><img className="hero-logo" src="/Bandido/brand/bandido-logo.webp" alt="شعار BANDIDO"/><div className="eyebrow">عناية رجالية • بغداد</div><h1>BANDIDO</h1><p className="hero-tagline">التفاصيل تصنع الفرق.</p><Link className="cta" to="/posts">استكشف <ArrowLeft size={18}/></Link><button className="scroll-cue" onClick={() => document.getElementById('brand-details')?.scrollIntoView({ behavior: 'smooth' })} aria-label="انزل للمحتوى"><span/></button></section>
-          <section className="intro reveal" id="brand-details"><span className="eyebrow">العلامة</span><h2>أسلوبك.<br/>على طريقتك.</h2></section>
-          <section className="product reveal"><div className="section-head"><span>من BANDIDO</span><Link to="/posts">المنشورات <ArrowLeft size={16}/></Link></div><PostCard post={visiblePosts[0]} enabled={!!runtime && !!visiblePosts[0]?.firebasePost}/></section>
-          <section className="notice reveal"><ShieldCheck/><div><b>محتوى من الحساب الرسمي</b><p className="sr-only" role="status">{connection}</p></div></section>
-          <section className="shortcuts reveal"><Link to="/gallery"><ImagePlus/> معرض الصور</Link><Link to="/posts"><Instagram/> المنشورات</Link></section>
+        <main className="home-main">
+          <section className="profile reveal">
+            <div className="avatar-ring"><img className="avatar" src={logo} alt="شعار BANDIDO" width={512} height={512}/></div>
+            <h1 className="brand-name">BANDIDO</h1><p className="brand-sub">عناية رجالية • بغداد</p>
+            <ul className="chips" aria-label="التخصصات"><li>عناية رجالية</li><li>واكس</li><li>تصفيف</li><li>بغداد</li></ul>
+            <p className="bio">التفاصيل تصنع الفرق.<br/>أسلوبك… على طريقتك.</p><div className="tricolor-line" aria-hidden="true"/>
+          </section>
+          <section className="reveal" aria-label="الروابط"><h2 className="section-label">الروابط</h2><div className="links">
+            <Link className="link-card" to="/posts"><span className="link-icon"><Newspaper/></span><span className="link-text"><b>المنشورات</b><small>من الحساب الرسمي</small></span><ArrowLeft size={18}/></Link>
+            <Link className="link-card" to="/gallery"><span className="link-icon"><ImagePlus/></span><span className="link-text"><b>معرض الصور</b><small>الصور والمنشورات</small></span><ArrowLeft size={18}/></Link>
+            <a className="link-card" href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer"><span className="link-icon"><Instagram/></span><span className="link-text"><b>Instagram</b><small dir="ltr">@bandido_iraq2</small></span><ArrowLeft size={18}/></a>
+          </div></section>
+          <section className="reveal" aria-label="آخر منشور"><h2 className="section-label">آخر منشور</h2><PostCard post={visiblePosts[0]} enabled={!!runtime && !!visiblePosts[0]?.firebasePost}/></section>
+          <p className="sr-only" role="status">{connection}</p>
         </main><Footer/>
       </>}/>
       <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={visiblePosts.flatMap((post) => post.media || [])}/></div>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && !!post.firebasePost}/>)}</main>}/>
       <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
-      <Route path="/gallery" element={<main className="page"><span className="eyebrow">NAZ · استوديو الصور</span><h1>معرض الصور</h1><p>أسهم وتنقل باللمس ونافذة كاملة وسجل محلي. لا نعرض صورًا وهمية؛ يلزم تهيئة مزود توليد مصرح على Worker.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر النتائج الحقيقية هنا بعد تهيئة مزود التوليد.</span></div>}</main>}/>
+      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={instagramPosts.flatMap((post) => post.media)}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
       <Route path="/admin" element={<AdminGate/>}/>
       <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
     </Routes>
@@ -235,7 +245,7 @@ function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
     finally { setBusy(false); }
   };
   return <article className="card">
-    <div className="photo">{post.media?.length ? <ImageCarousel images={post.media}/> : <><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
+    <div className="photo">{post.media?.length ? <ImageCarousel images={post.media}/> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
       <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3><p>{post.description || ''}</p>{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
       <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<button aria-label={liked ? 'إزالة الإعجاب' : 'إعجاب'} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/></button><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
     </div>
@@ -456,6 +466,6 @@ function AdminPanel({ db, auth, storage, user, onSignOut }: { db: Firestore; aut
 }
 
 function Footer() {
-  return <footer><img className="footer-logo" src="/Bandido/brand/bandido-logo.webp" alt="شعار BANDIDO"/><span className="wordmark">BANDIDO</span><p>بغداد · تواصل عبر الحساب الرسمي</p><a href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer">Instagram ↗</a></footer>;
+  return <footer><div className="tricolor-line" aria-hidden="true"/><span className="wordmark">BANDIDO</span><p>بغداد · تواصل عبر الحساب الرسمي</p><a href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer">Instagram ↗</a><small>BANDIDO © {new Date().getFullYear()} · جميع الحقوق محفوظة</small></footer>;
 }
 export default App;
