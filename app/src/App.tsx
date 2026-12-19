@@ -11,7 +11,7 @@ import {
 } from 'firebase/auth';
 import { deleteObject, getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
 import {
-  ArrowLeft, Heart, ImagePlus, Instagram, Menu, Newspaper, ShieldCheck, X, LogOut,
+  ArrowLeft, Heart, ImagePlus, Instagram, Menu, ShieldCheck, X, LogOut,
   Upload, Trash2, RotateCcw, Sparkles, Pencil, Check,
 } from 'lucide-react';
 import { getFirebaseRuntime, getWorkerUrl, type FirebaseRuntime } from './lib/firebase';
@@ -196,8 +196,6 @@ function App() {
             <p className="bio">التفاصيل تصنع الفرق.<br/>أسلوبك… على طريقتك.</p><div className="tricolor-line" aria-hidden="true"/>
           </section>
           <section className="reveal" aria-label="الروابط"><h2 className="section-label">الروابط</h2><div className="links">
-            <Link className="link-card" to="/posts"><span className="link-icon"><Newspaper/></span><span className="link-text"><b>المنشورات</b><small>من الحساب الرسمي</small></span><ArrowLeft size={18}/></Link>
-            <Link className="link-card" to="/gallery"><span className="link-icon"><ImagePlus/></span><span className="link-text"><b>معرض الصور</b><small>الصور والمنشورات</small></span><ArrowLeft size={18}/></Link>
             <a className="link-card" href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer"><span className="link-icon"><Instagram/></span><span className="link-text"><b>Instagram</b><small dir="ltr">@bandido_iraq2</small></span><ArrowLeft size={18}/></a>
           </div></section>
           <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={visiblePosts.flatMap((post) => post.media || [])}/><PostMosaic posts={visiblePosts}/></section>
