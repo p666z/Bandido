@@ -70,7 +70,6 @@ async function logAdmin(db: Firestore, uid: string, action: string, postId?: str
 
 function App() {
   const location = useLocation();
-  const isHome = location.pathname === '/';
   const [posts, setPosts] = useState<Post[]>([]);
   const [globalTheme, setGlobalTheme] = useState('signature');
   const previousGlobalTheme = useRef<string | null>(null);
@@ -175,7 +174,7 @@ function App() {
   return <div className={`app ${theme}`} dir="rtl">
     <header>
       <button className="icon" onClick={() => setDrawer(!drawer)} aria-label={drawer ? 'إغلاق القائمة' : 'فتح القائمة'}>{drawer ? <X/> : <Menu/>}</button>
-      {isHome ? <span className="header-spacer"/> : <Link className="wordmark" to="/">BANDIDO<span>IRAQ</span></Link>}
+      <Link className="wordmark" to="/" aria-label="BANDIDO Iraq — الرئيسية">BANDIDO<span>IRAQ</span></Link>
       <a className="icon" href="https://www.instagram.com/bandido_iraq2/" aria-label="Instagram" target="_blank" rel="noreferrer"><Instagram/></a>
     </header>
     {drawer && <nav className="drawer" aria-label="القائمة الرئيسية">
@@ -183,7 +182,6 @@ function App() {
       <Link onClick={() => setDrawer(false)} to="/">الرئيسية</Link>
       <Link onClick={() => setDrawer(false)} to="/posts">المنشورات</Link>
       <Link onClick={() => setDrawer(false)} to="/gallery">معرض الصور</Link>
-      <Link onClick={() => setDrawer(false)} to="/admin">الإدارة</Link>
       <h3>اختر مظهرك</h3>
       <div className="themes">{themes.map(([id, label]) => <button key={id} className={`theme-sample ${id}`} aria-pressed={theme === id} onClick={() => changeTheme(id)}>{label}</button>)}</div>
       {globalTheme && <small>الثيم العام الحالي: {globalTheme}</small>}
@@ -202,17 +200,49 @@ function App() {
             <Link className="link-card" to="/gallery"><span className="link-icon"><ImagePlus/></span><span className="link-text"><b>معرض الصور</b><small>الصور والمنشورات</small></span><ArrowLeft size={18}/></Link>
             <a className="link-card" href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer"><span className="link-icon"><Instagram/></span><span className="link-text"><b>Instagram</b><small dir="ltr">@bandido_iraq2</small></span><ArrowLeft size={18}/></a>
           </div></section>
-          <section className="reveal" aria-label="آخر منشور"><h2 className="section-label">آخر منشور</h2><PostCard post={visiblePosts[0]} enabled={!!runtime && !!visiblePosts[0]?.firebasePost}/></section>
+          <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={visiblePosts.flatMap((post) => post.media || [])}/><PostMosaic posts={visiblePosts}/></section>
+          <section className="reveal home-post-feed" aria-label="المنشورات">
+            <div className="home-feed-heading"><h2 className="section-label">المنشورات</h2><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div>
+            <p className="feed-note">المتاح من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p>
+            {visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && !!post.firebasePost}/>) }
+          </section>
           <p className="sr-only" role="status">{connection}</p>
         </main><Footer/>
       </>}/>
       <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={visiblePosts.flatMap((post) => post.media || [])}/></div>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && !!post.firebasePost}/>)}</main>}/>
       <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
-      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={instagramPosts.flatMap((post) => post.media)}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
+      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={instagramPosts.flatMap((post) => post.media)}/><PostMosaic posts={visiblePosts}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
+      <Route path="/EZRA" element={<AdminGate/>}/>
       <Route path="/admin" element={<AdminGate/>}/>
       <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
     </Routes>
   </div>;
+}
+
+function PostMosaic({ posts }: { posts: Post[] }) {
+  if (!posts.length) return null;
+  return <div className="post-mosaic" aria-label="معرض مختار للمنشورات">
+    {Array.from({ length: 4 }, (_, slot) => <PostMosaicTile key={slot} posts={posts} slot={slot}/>) }
+  </div>;
+}
+
+function PostMosaicTile({ posts, slot }: { posts: Post[]; slot: number }) {
+  const [index, setIndex] = useState(slot % posts.length);
+  useEffect(() => {
+    let timer = 0;
+    const rotate = () => {
+      setIndex((current) => (current + 1 + slot) % posts.length);
+      timer = window.setTimeout(rotate, 1900 + Math.random() * 1900);
+    };
+    timer = window.setTimeout(rotate, 1100 + slot * 530 + Math.random() * 500);
+    return () => window.clearTimeout(timer);
+  }, [posts.length, slot]);
+  const post = posts[index % posts.length];
+  const image = post.media?.[0];
+  return <Link className="post-mosaic-tile" to={`/posts/${post.id}`} aria-label={`المنشور: ${post.title}`}>
+    {image ? <img key={image.url} src={image.url} alt={image.alt} loading="lazy"/> : <img className="mosaic-logo" src={logo} alt="BANDIDO"/>}
+    <span>{post.title}</span>
+  </Link>;
 }
 
 function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
