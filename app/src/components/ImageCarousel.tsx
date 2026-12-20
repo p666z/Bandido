@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import { ChevronLeft, ChevronRight, X, Download, Copy } from 'lucide-react';
+import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 
-export interface GalleryImage { url: string; alt: string; prompt?: string; path?: string }
+export interface GalleryImage { url: string; alt: string; prompt?: string; path?: string; title?: string; description?: string; date?: string }
 
 type Geometry = { width: number; cardWidth: number; spacing: number; fadeStart: number; fadeEnd: number; height: number };
 type DragState = { pointerId: number; startX: number; startY: number; lastX: number; lastTime: number; velocity: number; moved: boolean };
@@ -212,10 +212,6 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
     if (!runningRef.current) { currentRef.current = targetRef.current; positionCards(); }
     scheduleAuto(4200);
   };
-  const copyPrompt = async () => {
-    if (images[index]?.prompt) await navigator.clipboard.writeText(images[index].prompt!);
-  };
-
   return <>
     <div
       className="fisheye-slider"
@@ -258,15 +254,22 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
         <span className="gallery-count" aria-live="polite">{index + 1} / {count}</span>
       </>}
     </div>
-    {open && <div className="lightbox" role="dialog" aria-modal="true" aria-label="عرض الصورة" onClick={() => setOpen(false)}>
+    {open && <div className="lightbox" role="dialog" aria-modal="true" aria-label="تفاصيل الصورة" onClick={() => setOpen(false)}>
       <button className="lightbox-close" onClick={() => setOpen(false)} aria-label="إغلاق"><X/></button>
-      {count > 1 && <button className="lightbox-arrow left" onClick={(event) => { event.stopPropagation(); navigateLightbox(-1); }} aria-label="السابق"><ChevronRight/></button>}
-      <img src={images[index].url} alt={images[index].alt} onClick={(event) => event.stopPropagation()}/>
-      {count > 1 && <button className="lightbox-arrow right" onClick={(event) => { event.stopPropagation(); navigateLightbox(1); }} aria-label="التالي"><ChevronLeft/></button>}
-      <div className="lightbox-tools" onClick={(event) => event.stopPropagation()}>
-        <span>{index + 1} / {count}</span>
-        <a href={images[index].url} download rel="noreferrer" aria-label="تنزيل الصورة"><Download size={18}/> تنزيل</a>
-        {images[index].prompt && <button onClick={() => void copyPrompt()} aria-label="نسخ الوصف"><Copy size={18}/> نسخ الوصف</button>}
+      <div className="lightbox-content" onClick={(event) => event.stopPropagation()}>
+        <div className="lightbox-image-wrap">
+          {count > 1 && <button className="lightbox-arrow left" onClick={() => navigateLightbox(-1)} aria-label="السابق"><ChevronRight/></button>}
+          <img src={images[index].url} alt={images[index].alt} draggable={false}/>
+          {count > 1 && <button className="lightbox-arrow right" onClick={() => navigateLightbox(1)} aria-label="التالي"><ChevronLeft/></button>}
+          <span className="lightbox-position">{index + 1} / {count}</span>
+        </div>
+        <section className="lightbox-details" aria-label="معلومات المنشور">
+          <span className="eyebrow">تفاصيل المنشور</span>
+          <h2>{images[index].title || images[index].alt || 'صورة BANDIDO'}</h2>
+          {images[index].date && <time>{images[index].date}</time>}
+          {images[index].description && <p>{images[index].description}</p>}
+          {images[index].prompt && <p>{images[index].prompt}</p>}
+        </section>
       </div>
     </div>}
   </>;

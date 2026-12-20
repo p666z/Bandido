@@ -50,6 +50,14 @@ function formatDate(value?: Post['publishedAt']) {
   if (Number.isNaN(date.getTime())) return 'التاريخ غير متوفر';
   return new Intl.DateTimeFormat('ar-IQ', { dateStyle: 'medium' }).format(date);
 }
+function postImages(posts: Post[]): GalleryImage[] {
+  return posts.flatMap((post) => (post.media || []).map((image) => ({
+    ...image,
+    title: post.title,
+    description: post.description || post.caption || '',
+    date: formatDate(post.publishedAt),
+  })));
+}
 async function deleteLikesForPost(db: Firestore, postId: string) {
   while (true) {
     const snapshot = await getDocs(query(collection(db, 'likes', postId, 'users'), limit(450)));
@@ -198,7 +206,7 @@ function App() {
           <section className="reveal" aria-label="الروابط"><h2 className="section-label">الروابط</h2><div className="links">
             <a className="link-card" href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer"><span className="link-icon"><Instagram/></span><span className="link-text"><b>Instagram</b><small dir="ltr">@bandido_iraq2</small></span><ArrowLeft size={18}/></a>
           </div></section>
-          <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={visiblePosts.flatMap((post) => post.media || [])}/><PostMosaic posts={visiblePosts}/></section>
+          <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts}/></section>
           <section className="reveal home-post-feed" aria-label="المنشورات">
             <div className="home-feed-heading"><h2 className="section-label">المنشورات</h2><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div>
             <p className="feed-note">المتاح من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p>
@@ -207,9 +215,9 @@ function App() {
           <p className="sr-only" role="status">{connection}</p>
         </main><Footer/>
       </>}/>
-      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={visiblePosts.flatMap((post) => post.media || [])}/></div>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && !!post.firebasePost}/>)}</main>}/>
+      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={postImages(visiblePosts)}/></div>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && !!post.firebasePost}/>)}</main>}/>
       <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
-      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={instagramPosts.flatMap((post) => post.media)}/><PostMosaic posts={visiblePosts}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
+      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
       <Route path="/EZRA" element={<AdminGate/>}/>
       <Route path="/admin" element={<AdminGate/>}/>
       <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
