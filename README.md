@@ -38,11 +38,11 @@ git push origin main
 4. راجع قيود مفتاح Firebase في Google Cloud Console (HTTP referrers للموقع وواجهات APIs اللازمة). لا تعتمد على قيد referrer بدل قواعد Firebase.
 5. رفع صور الإدارة يقبل JPEG/PNG/WebP/AVIF حتى 15MB. يلزم إعداد Storage وbucket متاحان على خطة Firebase؛ لم يُختبر الرفع الفعلي بعد.
 
-ملفات القواعد هي `database.rules.json` و`firestore.rules` و`storage.rules`، وفهرس Firestore في `firestore.indexes.json`. قواعد likes تمنع الزوار من قراءة UID الآخرين، والإعجاب يتطلب Auth مجهولًا أو حسابًا مسجلًا.
+ملفات القواعد هي `database.rules.json` و`firestore.rules` و`storage.rules`، وفهرس Firestore في `firestore.indexes.json`. قواعد likes تمنع الزوار من قراءة UID الآخرين، والإعجاب يتطلب Auth مجهولًا أو حسابًا مسجلًا. تهيئة Firebase Authentication غير مكتملة حاليًا؛ لذلك لا يُعدّ تسجيل الدخول أو الإعجاب جاهزًا بعد، ولا توجد عدادات مشاهدات/إعجابات عامة موثوقة.
 
 ## Cloudflare Worker
 
-المصدر في `worker/`. لا يحتوي على قيم إعداد Firebase أو مفاتيح مزود الصور. بعد تفويض حساب Cloudflare، انشر Worker:
+المصدر في `worker/`. Worker `bandido-firebase-config` منشور على `https://bandido-firebase-config.bandido-cfaea.workers.dev` ويرجع إعداد Firebase العام عبر `/firebase-config`. لإعادة نشر تحديثات المصدر بعد تسجيل الدخول إلى حساب Cloudflare:
 
 ```sh
 npx wrangler deploy --config worker/wrangler.toml
@@ -70,7 +70,7 @@ VITE_BANDIDO_WORKER_URL=https://<worker>.<account>.workers.dev
 
 ## لوحة الإدارة
 
-مسار الإدارة المقصود `/#/EZRA` (يوجد `/#/admin` للتوافق). يستخدم Firebase Auth وcustom claim، بينما Firestore وStorage Rules يفرضان دور المدير من جهة الخادم. الإصدار الحالي يدعم إنشاء وتحرير ونشر المنشورات، استيراد JSON، رفع صور إلى Storage، سلة واستعادة وحذفًا نهائيًا بعد تأكيد، تغيير الثيم العام وسجل نشاط مختصر. يلزم تهيئة Firebase/Worker وإنشاء الحساب في بيئة موثوقة ومنحه claim المدير قبل تجربة العمليات؛ لا توجد واجهة تسجيل أولي عامة، ولا تُخزّن كلمة المرور نصًا صريحًا في الكوكي أو قاعدة البيانات.
+المدخل المنفصل هو `/Bandido/ezra.html` ويحوّل إلى بوابة `/#/EZRA` (يوجد `/#/admin` للتوافق). يستخدم Firebase Auth وcustom claim، بينما Firestore وStorage Rules يفرضان دور المدير من جهة الخادم. الإصدار الحالي يدعم إنشاء وتحرير ونشر المنشورات، استيراد JSON، رفع صور إلى Storage، سلة واستعادة وحذفًا نهائيًا بعد تأكيد، تغيير الثيم العام وسجل نشاط مختصر. يلزم تفعيل Email/Password في Firebase، وإنشاء حساب المدير ومنحه claim `admin: true` من بيئة موثوقة قبل أن يعمل الدخول؛ لا توجد واجهة تسجيل أولي عامة ولا حفظ لكلمة المرور في الصفحة أو الكوكي.
 
 ## النشر والحماية
 
