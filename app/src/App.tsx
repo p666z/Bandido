@@ -235,6 +235,7 @@ function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
   const [likes, setLikes] = useState(0);
   const [views, setViews] = useState(0);
   const [busy, setBusy] = useState(false);
+  const [heartParticles, setHeartParticles] = useState<Array<{ left: number; delay: number; size: number }>>([]);
   useEffect(() => {
     if (!enabled || post.status === 'fallback') return;
     let stopAuth = () => {};
@@ -258,6 +259,20 @@ function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
   }, [post.id, enabled]);
   const toggleLike = async () => {
     if (!enabled || post.status === 'fallback' || busy) return;
+    const nextLiked = !liked;
+    const previousLiked = liked;
+    const previousLikes = likes;
+    setLiked(nextLiked);
+    setLikes((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
+    if (nextLiked) {
+      const count = 8 + Math.floor(Math.random() * 5);
+      setHeartParticles(Array.from({ length: count }, (_, index) => ({
+        left: 18 + Math.random() * 64,
+        delay: index * 35 + Math.random() * 90,
+        size: 12 + Math.random() * 10,
+      })));
+      window.setTimeout(() => setHeartParticles([]), 1700);
+    }
     setBusy(true);
     try {
       const { auth, db } = await getFirebaseRuntime();
@@ -265,13 +280,17 @@ function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
       const token = await getIdToken(user);
       const response = await fetch(`${getWorkerUrl()}/interactions/likes/${encodeURIComponent(post.id)}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
       if (!response.ok) throw new Error('تعذّر تحديث الإعجاب');
-    } catch { /* Firebase rules and Auth protect this operation */ }
+    } catch {
+      setLiked(previousLiked);
+      setLikes(previousLikes);
+      setHeartParticles([]);
+    }
     finally { setBusy(false); }
   };
   return <article className="card">
-    <div className="photo">{post.media?.length ? <ImageCarousel images={post.media}/> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
+    <div className="photo post-photo">{post.media?.length ? <div className="post-media-grid">{post.media.map((image, index) => <a key={`${image.url}-${index}`} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.alt} loading={index < 4 ? 'eager' : 'lazy'}/></a>)}</div> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
       <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3><p>{post.description || ''}</p>{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
-      <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
+      <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className="heart-particle" aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}>♡</span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
     </div>
   </article>;
 }
