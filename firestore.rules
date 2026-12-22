@@ -17,7 +17,7 @@ service cloud.firestore {
       && request.resource.data.status in ['draft', 'published', 'trash'];
     }
     function validPublicSettings() {
-      return request.resource.data.keys().hasOnly(['globalTheme', 'mosaicSlots', 'galleries', 'updatedAt', 'updatedBy'])
+      return request.resource.data.keys().hasOnly(['globalTheme', 'mosaicSlots', 'galleries', 'officialTheme', 'themeControl', 'updatedAt', 'updatedBy'])
         && (!request.resource.data.keys().hasAny(['globalTheme'])
           || request.resource.data.globalTheme in ['signature', 'minimal', 'heritage'])
         && (!request.resource.data.keys().hasAny(['mosaicSlots'])

@@ -36,6 +36,44 @@ type ManagedGalleryKind = 'mosaic' | 'carousel';
 interface ManagedGallery { id: string; title: string; kind: ManagedGalleryKind; slotTitles?: string[]; createdAt?: string; }
 interface ManagedGalleryData { carousel: GalleryImage[]; slots: GalleryImage[][]; }
 const themes = [['signature', 'Signature'], ['minimal', 'Minimal'], ['heritage', 'Heritage']];
+type SeasonalTheme = { id: string; label: string; description: string; mark: string };
+const seasonalThemes: SeasonalTheme[] = [
+  { id: 'new-year', label: 'New Year', description: 'نجوم واحتفال وبداية جديدة', mark: '✦' },
+  { id: 'winter', label: 'Winter Wonderland', description: 'صقيع هادئ وسماء باردة', mark: '❄' },
+  { id: 'christmas', label: 'Christmas', description: 'زينة دافئة وأضواء احتفالية', mark: '✧' },
+  { id: 'valentines', label: "Valentine's Day", description: 'قلوب ناعمة وتدرجات رومانسية', mark: '♡' },
+  { id: 'spring', label: 'Spring Bloom', description: 'زهور وألوان ربيعية نابضة', mark: '❋' },
+  { id: 'nowruz', label: 'Nowruz', description: 'ربيع وتجدد مستوحى من النوروز', mark: '✿' },
+  { id: 'ramadan', label: 'Ramadan Kareem', description: 'فوانيس وهلال وإضاءة هادئة', mark: '☾' },
+  { id: 'eid-fitr', label: 'Eid Al-Fitr', description: 'فرح العيد والهدايا والحلوى', mark: '✦' },
+  { id: 'eid-adha', label: 'Eid Al-Adha', description: 'هوية احتفالية إسلامية راقية', mark: '◇' },
+  { id: 'summer', label: 'Summer Paradise', description: 'شمس وموج وألوان مشرقة', mark: '◌' },
+  { id: 'graduation', label: 'Graduation Season', description: 'إنجاز ونجاح وطموح', mark: '☆' },
+  { id: 'school', label: 'Back to School', description: 'كتب وأوراق وبداية منظمة', mark: '＋' },
+  { id: 'autumn', label: 'Autumn Leaves', description: 'أوراق دافئة ودرجات ترابية', mark: '❧' },
+  { id: 'halloween', label: 'Halloween', description: 'غموض مرح وتفاصيل ليلية', mark: '◈' },
+  { id: 'iraqi-national', label: 'Iraqi National Day', description: 'ألوان وهوية عراقية احتفالية', mark: '▰' },
+];
+const seasonalById = Object.fromEntries(seasonalThemes.map((item) => [item.id, item]));
+function automaticSeasonalTheme(date = new Date()) {
+  const month = date.getMonth() + 1; const day = date.getDate();
+  if ((month === 12 && day >= 24) || (month === 1 && day <= 7)) return 'new-year';
+  if (month === 1 || month === 2) return 'winter';
+  if (month === 3) return 'spring';
+  if (month === 4) return 'nowruz';
+  if (month === 5) return 'graduation';
+  if (month === 6 || month === 7) return 'summer';
+  if (month === 8) return 'school';
+  if (month === 9) return 'iraqi-national';
+  if (month === 10) return 'halloween';
+  if (month === 11) return 'autumn';
+  return 'signature';
+}
+function ThemeDecor({ themeId }: { themeId: string }) {
+  const theme = seasonalById[themeId];
+  if (!theme) return null;
+  return <div className={`theme-decor theme-decor-${theme.id}`} aria-hidden="true"><span>{theme.mark}</span><span>{theme.mark}</span><span>{theme.mark}</span><span>{theme.mark}</span></div>;
+}
 const logo = `${import.meta.env.BASE_URL}icons/logo.jpg`;
 const verifiedPost: Post = {
   id: 'DhEEGgxhCpl',
@@ -87,6 +125,8 @@ function App() {
   const location = useLocation();
   const [posts, setPosts] = useState<Post[]>([]);
   const [globalTheme, setGlobalTheme] = useState('signature');
+  const [officialTheme, setOfficialTheme] = useState('ramadan');
+  const [autoThemeMode, setAutoThemeMode] = useState(true);
   const previousGlobalTheme = useRef<string | null>(null);
   const [theme, setTheme] = useState(localStorage.getItem('bandido-theme') || 'signature');
   const [drawer, setDrawer] = useState(false);
@@ -120,7 +160,13 @@ function App() {
       stopSettings = onSnapshot(doc(services.db, 'settings', 'public'), (snapshot) => {
         const settings = snapshot.data() || {};
         const selected = settings.globalTheme;
-        if (typeof selected === 'string' && themes.some(([id]) => id === selected)) {
+        if (typeof settings.officialTheme === 'string' && seasonalById[settings.officialTheme]) setOfficialTheme(settings.officialTheme);
+        const control = settings.themeControl as { mode?: unknown; officialTheme?: unknown } | undefined;
+        if (control && typeof control.mode === 'string') setAutoThemeMode(control.mode !== 'manual');
+        const scheduledTheme = control && typeof control.officialTheme === 'string' && seasonalById[control.officialTheme] ? control.officialTheme : undefined;
+        const resolvedOfficial = autoThemeMode ? (scheduledTheme || automaticSeasonalTheme()) : (scheduledTheme || officialTheme);
+        if (resolvedOfficial && resolvedOfficial !== officialTheme) setOfficialTheme(resolvedOfficial);
+        if (typeof selected === 'string' && (themes.some(([id]) => id === selected) || selected === officialTheme || seasonalById[selected])) {
           const shouldApply = previousGlobalTheme.current === null || previousGlobalTheme.current !== selected;
           previousGlobalTheme.current = selected;
           setGlobalTheme(selected);
@@ -153,7 +199,7 @@ function App() {
     return () => observer.disconnect();
   }, [location.pathname, posts.length]);
   const changeTheme = (name: string) => {
-    if (!themes.some(([id]) => id === name)) return;
+    if (!themes.some(([id]) => id === name) && name !== officialTheme && !seasonalById[name]) return;
     setTheme(name);
     localStorage.setItem('bandido-theme', name);
   };
@@ -169,7 +215,9 @@ function App() {
       return timestamp(right.publishedAt) - timestamp(left.publishedAt);
     });
 
-  return <div className={`app ${theme}`} dir="rtl">
+  const themeOptions = [...themes, [officialTheme, seasonalById[officialTheme]?.label || 'الثيم الرسمي']];
+  return <div className={`app ${theme} theme-${theme}`} data-theme={theme} dir="rtl">
+    <ThemeDecor themeId={theme}/>
     <header>
       <button className="icon" onClick={() => setDrawer(!drawer)} aria-label={drawer ? 'إغلاق القائمة' : 'فتح القائمة'}>{drawer ? <X/> : <Menu/>}</button>
       <Link className="wordmark" to="/" aria-label="BANDIDO Iraq — الرئيسية">BANDIDO<span>IRAQ</span></Link>
@@ -181,8 +229,8 @@ function App() {
       <Link onClick={() => setDrawer(false)} to="/posts">المنشورات</Link>
       <Link onClick={() => setDrawer(false)} to="/gallery">معرض الصور</Link>
       <h3>اختر مظهرك</h3>
-      <div className="themes">{themes.map(([id, label]) => <button key={id} className={`theme-sample ${id}`} aria-pressed={theme === id} onClick={() => changeTheme(id)}>{label}</button>)}</div>
-      {globalTheme && <small>الثيم العام الحالي: {globalTheme}</small>}
+      <div className="themes">{themeOptions.map(([id, label]) => <button key={id} className={`theme-sample ${id}`} aria-pressed={theme === id} onClick={() => changeTheme(id)}>{label}</button>)}</div>
+      {globalTheme && <small>الثيم الرسمي الرابع: {seasonalById[officialTheme]?.label || globalTheme} · {autoThemeMode ? 'تلقائي' : 'يدوي'}</small>}
     </nav>}
     <Routes>
       <Route path="/" element={<>
@@ -408,6 +456,20 @@ function AdminGate() {
   };
   if (admin && runtime) return <AdminPanel db={runtime.db} workerUrl={getWorkerUrl() || ''} user={admin} onSignOut={() => signOut(runtime.auth)}/>;
   return <main className="page admin-login"><ShieldCheck/><span className="eyebrow">مساحة الإدارة المحمية</span><h1>دخول EZRA</h1><p>اسم المستخدم ثابت: <code>ezra</code>. عند أول تسجيل دخول تُحفظ كلمة المرور التي تختارها ككلمة المرور الأساسية. استخدم كلمة مرور لا تقل عن 12 محرفًا.</p>{checking && <p>جارٍ التحقق من الجلسة…</p>}{!getWorkerUrl() && <p className="alert">Worker Cloudflare غير مضبوط.</p>}<form onSubmit={login}><label>اسم المستخدم<input value="ezra" readOnly aria-readonly="true"/></label><label>كلمة المرور الرئيسية<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={12} required/></label><button className="cta" disabled={busy || !runtime || checking}>{busy ? 'جارٍ التحقق…' : 'دخول EZRA'}</button></form>{error && <p role="alert" className="alert">{error}</p>}</main>;
+}
+
+function ThemeControlCenter({ db, user }: { db: Firestore; user: User }) {
+  const [official, setOfficial] = useState('ramadan');
+  const [mode, setMode] = useState<'auto' | 'manual'>('auto');
+  const [preview, setPreview] = useState<string | null>(null);
+  const [message, setMessage] = useState('');
+  const save = async (nextOfficial: string, nextMode: 'auto' | 'manual' = mode) => {
+    try {
+      await setDoc(doc(db, 'settings', 'public'), { officialTheme: nextOfficial, themeControl: { officialTheme: nextOfficial, mode: nextMode, updatedAt: new Date().toISOString() }, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
+      setOfficial(nextOfficial); setMode(nextMode); setMessage('تم نشر إعداد الثيم الرسمي للزوار.');
+    } catch { setMessage('تعذر حفظ إعداد الثيم.'); }
+  };
+  return <section className="admin-section theme-control-center"><div className="theme-control-heading"><div><span className="eyebrow">Theme Control Center</span><h2>مكتبة الثيمات الرسمية</h2></div><span className={`theme-mode-badge ${mode}`}>{mode === 'auto' ? 'Auto Theme Mode' : 'Manual Theme Mode'}</span></div><p>المستخدم يرى ثلاثة ثيمات أساسية والثيم الرسمي الرابع. EZRA وحده يستطيع تفعيل الثيم الرسمي أو معاينته ونشره.</p><div className="theme-library">{seasonalThemes.map((item) => <article className={`theme-library-card theme-${item.id}`} key={item.id}><div className="theme-square"><b>{item.mark}</b><span>{item.label}</span></div><h3>{item.label}</h3><p>{item.description}</p><div className="theme-card-actions"><button type="button" className="secondary" onClick={() => setPreview(item.id)}>Preview</button><button type="button" className="cta" onClick={() => void save(item.id, 'manual')}>تفعيل</button></div></article>)}</div><div className="theme-control-actions"><button type="button" className="secondary" onClick={() => void save(automaticSeasonalTheme(), 'auto')}>تفعيل الوضع التلقائي · {seasonalById[automaticSeasonalTheme()]?.label}</button><small>توقيت النظام: Asia/Baghdad · التواريخ الهجرية يمكن تصحيحها يدوياً باختيار الثيم.</small></div>{preview && <div className={`theme-preview-panel theme-${preview}`}><button type="button" className="lightbox-close" onClick={() => setPreview(null)} aria-label="إغلاق المعاينة"><X/></button><div className="theme-preview-decor">{seasonalById[preview]?.mark}</div><span className="eyebrow">Live Preview</span><h2>{seasonalById[preview]?.label}</h2><p>{seasonalById[preview]?.description}</p><button className="cta">زر تجريبي</button></div>}{message && <p role="status">{message}</p>}</section>;
 }
 
 function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerUrl: string; user: User; onSignOut: () => Promise<void> }) {
@@ -749,7 +811,7 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   return <main className="page admin-panel">
     <div className="admin-head"><div><span className="eyebrow">إدارة المحتوى</span><h1>لوحة BANDIDO</h1><small>{user.email}</small></div><button onClick={() => void onSignOut()} className="secondary"><LogOut/> خروج</button></div>
     <section className="admin-section"><h2>نظرة عامة</h2><p>كل المنشورات: {items.length} · منشور: {publishedCount} · مسودة: {draftCount} · سلة: {trash.length}</p></section>
-    <section className="admin-section"><h2>الثيم العام</h2><p>التغيير يُزامن لحظيًا للزوار عبر Firestore.</p><div className="themes">{themes.map(([id, label]) => <button key={id} aria-pressed={globalTheme === id} onClick={() => publishTheme(id)}>{label}{globalTheme === id ? ' ✓' : ''}</button>)}</div></section>
+    <section className="admin-section"><h2>الثيم العام</h2><p>التغيير يُزامن لحظيًا للزوار عبر Firestore.</p><div className="themes">{themes.map(([id, label]) => <button key={id} aria-pressed={globalTheme === id} onClick={() => publishTheme(id)}>{label}{globalTheme === id ? ' ✓' : ''}</button>)}</div></section><ThemeControlCenter db={db} user={user}/>
     <section className="admin-section"><h2>إضافة منشور</h2><form onSubmit={create}><label>العنوان<input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={180}/></label><label>الوصف<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000}/></label><label>التصنيف<input value={category} onChange={(event) => setCategory(event.target.value)} maxLength={120}/></label><label>النص الأصلي<input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={5000}/></label><label>رابط Instagram<input type="url" value={instagramUrl} onChange={(event) => setInstagramUrl(event.target.value)} placeholder="https://www.instagram.com/..."/></label><button className="cta" disabled={busy}>حفظ كمسودة</button></form></section>
     <section className="admin-section"><h2>تقسيمات المعرض الرباعي</h2><p>كل مربع له تصنيف مستقل وصور خاصة به. الصور غير محدودة العدد وتُحفظ في Cloudflare KV، ولا تستبدل منشوراتك الحالية.</p><div className="mosaic-settings">{mosaicSlots.map((slot, index) => <div className="mosaic-admin-slot" key={index}><label>المربع {index + 1} · التصنيف<input value={slot} onChange={(event) => setMosaicSlots((old) => old.map((value, item) => item === index ? event.target.value : value))} placeholder="مثال: شامبو"/></label><label className="file-button"><Upload/> رفع صور للمربع {index + 1}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadGalleryImages(index, event.target.files); event.currentTarget.value = ''; }}/></label><div className="mosaic-admin-images">{mosaicImages[index]?.map((image) => <div key={image.path || image.url}><img src={image.url} alt={image.alt}/><button type="button" onClick={() => void removeGalleryImage(index, image)} disabled={busy}>إزالة</button></div>)}{pendingMosaicImages[index]?.length > 0 && <div className="mosaic-pending"><small>معاينة مختارة (محلية)</small>{pendingMosaicImages[index].map((image) => <div key={image.path}><img src={image.url} alt={image.alt}/><small>{image.alt}</small></div>)}</div>}</div></div>)}</div><button className="cta" disabled={busy} onClick={() => void publishMosaicSlots(mosaicSlots)}>حفظ ونشر التصنيفات الأربعة</button></section>
     <section className="admin-section managed-gallery-admin"><h2>المعارض الجديدة المتسلسلة</h2><p>أنشئ معرضاً متحركاً أو معرضاً رباعياً جديداً. كل معرض له مساحة مستقلة في Cloudflare KV ولا يستبدل المعرض القديم.</p><div className="gallery-create-row"><input value={newGalleryTitle} onChange={(event) => setNewGalleryTitle(event.target.value)} placeholder="اسم المعرض الجديد" maxLength={100}/><select value={newGalleryKind} onChange={(event) => setNewGalleryKind(event.target.value as ManagedGalleryKind)}><option value="carousel">معرض متحرك</option><option value="mosaic">معرض رباعي</option></select><button className="cta" type="button" disabled={busy} onClick={() => void createManagedGallery()}>إنشاء معرض</button></div>{managedGalleries.map((gallery) => { const data = managedGalleryData[gallery.id] || { carousel: [], slots: [[], [], [], []] }; return <article className="managed-gallery-admin-card" key={gallery.id}><h3>{gallery.title} <small>{gallery.kind === 'carousel' ? 'متحرك' : 'رباعي'}</small></h3>{gallery.kind === 'carousel' ? <><label className="file-button"><Upload/> رفع صور للمعرض المتحرك<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadManagedGalleryImages(gallery, null, event.target.files); event.currentTarget.value = ''; }}/></label><div className="mosaic-admin-images">{data.carousel.map((image) => <div key={image.path || image.url}><img src={image.url} alt={image.alt}/><button type="button" onClick={() => void removeManagedGalleryImage(gallery, image, null)} disabled={busy}>إزالة</button></div>)}</div></> : <div className="mosaic-settings">{data.slots.map((images, slot) => <div className="mosaic-admin-slot" key={slot}><label>اسم القسم {slot + 1}<input value={(gallery.slotTitles || ['القسم الأول', 'القسم الثاني', 'القسم الثالث', 'القسم الرابع'])[slot] || ''} onChange={(event) => setManagedGalleries((old) => old.map((item) => item.id === gallery.id ? { ...item, slotTitles: (item.slotTitles || ['القسم الأول', 'القسم الثاني', 'القسم الثالث', 'القسم الرابع']).map((value, index) => index === slot ? event.target.value : value) } : item))} onBlur={(event) => { const titles = [...(gallery.slotTitles || ['القسم الأول', 'القسم الثاني', 'القسم الثالث', 'القسم الرابع'])]; titles[slot] = event.currentTarget.value; void updateManagedGallery(gallery, { slotTitles: titles }); }} maxLength={80}/><span className="file-button"><Upload/> رفع صور<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadManagedGalleryImages(gallery, slot, event.target.files); event.currentTarget.value = ''; }}/></span></label><div className="mosaic-admin-images">{images.map((image) => <div key={image.path || image.url}><img src={image.url} alt={image.alt}/><button type="button" onClick={() => void removeManagedGalleryImage(gallery, image, slot)} disabled={busy}>إزالة</button></div>)}</div></div>)}</div>}</article>; })}</section>
