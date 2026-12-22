@@ -316,6 +316,7 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .post-mosaic-tile span{position:absolute;z-index:2;inset-inline:9px;bottom:7px;color:#fff;font-size:11px;line-height:1.4;text-align:right;direction:rtl;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .post-mosaic-tile .mosaic-logo{object-fit:contain;padding:18%}
 @media(prefers-reduced-motion:reduce){.post-mosaic-tile img{transition:none!important}}
+.managed-gallery{margin-top:18px}.managed-gallery h3{margin:0 0 8px;font-size:18px}.managed-gallery-admin-card{margin-top:16px;padding:14px;border:1px solid var(--line);border-radius:16px;background:#11110f}.managed-gallery-admin-card h3{margin:0 0 12px}.managed-gallery-admin-card h3 small{color:var(--muted);font-size:12px;font-weight:400}.gallery-create-row{display:grid;grid-template-columns:minmax(0,1fr) auto auto;gap:8px;align-items:center}.gallery-create-row input,.gallery-create-row select{min-width:0;padding:11px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:inherit}.gallery-create-row .cta{white-space:nowrap}
 
 .home-post-feed{margin:12px 0 24px}
 .home-feed-heading{display:flex;align-items:center;gap:12px}
@@ -341,3 +342,4 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .post-detail-card .card-body p,.post-detail-card blockquote{font-size:13px}
 .post-detail-page>.post-detail-card+.link-back{display:inline-block}
 @media(max-width:900px){.post-feed-grid{gap:10px}.post-media-grid{gap:6px}.post-photo{padding:8px}.post-feed-grid>.card .card-body{padding:12px 10px 13px}.post-feed-grid>.card .card-body h3{font-size:16px}.post-feed-grid>.card .card-body p,.post-feed-grid>.card blockquote{font-size:12px}}
+@media(max-width:600px){.gallery-create-row{grid-template-columns:1fr}.gallery-create-row .cta{justify-self:stretch}.managed-gallery-admin-card{padding:10px}}

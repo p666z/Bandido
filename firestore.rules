@@ -17,7 +17,7 @@ service cloud.firestore {
       && request.resource.data.status in ['draft', 'published', 'trash'];
     }
     function validPublicSettings() {
-      return request.resource.data.keys().hasOnly(['globalTheme', 'mosaicSlots', 'updatedAt', 'updatedBy'])
+      return request.resource.data.keys().hasOnly(['globalTheme', 'mosaicSlots', 'galleries', 'updatedAt', 'updatedBy'])
         && (!request.resource.data.keys().hasAny(['globalTheme'])
           || request.resource.data.globalTheme in ['signature', 'minimal', 'heritage'])
         && (!request.resource.data.keys().hasAny(['mosaicSlots'])
@@ -26,7 +26,10 @@ service cloud.firestore {
           && request.resource.data.mosaicSlots[0] is string
           && request.resource.data.mosaicSlots[1] is string
           && request.resource.data.mosaicSlots[2] is string
-          && request.resource.data.mosaicSlots[3] is string);
+          && request.resource.data.mosaicSlots[3] is string)
+        && (!request.resource.data.keys().hasAny(['galleries'])
+          || request.resource.data.galleries is list
+          && request.resource.data.galleries.size() <= 50);
     }
 
     match /posts/{postId} {

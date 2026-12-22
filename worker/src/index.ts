@@ -39,6 +39,7 @@ const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 const GALLERY_SLOT_COUNT = 4;
 type GalleryRecord = { path: string; alt: string };
+type GalleryKind = 'mosaic' | 'carousel';
 
 function matchesImageType(bytes: Uint8Array, type: string) {
   if (type === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -53,7 +54,10 @@ function gallerySlot(value: string | null) {
   return Number(value);
 }
 function isGalleryKey(key: string) { return /^gallery\/slot-[0-3]\/[A-Za-z0-9_-]{1,100}$/.test(key); }
-function isImageKey(key: string) { return /^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key) || isGalleryKey(key); }
+function galleryId(value: string | null) { return value && /^[A-Za-z0-9_-]{8,80}$/.test(value) ? value : null; }
+function galleryKind(value: string | null): GalleryKind | null { return value === 'mosaic' || value === 'carousel' ? value : null; }
+function isCollectionGalleryKey(key: string) { return /^galleries\/[A-Za-z0-9_-]{8,80}\/(?:mosaic-slot-[0-3]|carousel)\/[A-Za-z0-9_-]{1,120}$/.test(key); }
+function isImageKey(key: string) { return /^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key) || isGalleryKey(key) || isCollectionGalleryKey(key); }
 async function readGallery(env: Env, slot: number) {
   const records: GalleryRecord[] = [];
   let cursor: string | undefined;
@@ -66,6 +70,23 @@ async function readGallery(env: Env, slot: number) {
     }
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
+  return records;
+}
+async function readCollectionGallery(env: Env, id: string, kind: GalleryKind, slot?: number) {
+  const prefix = kind === 'carousel' ? `galleries/${id}/carousel/` : `galleries/${id}/mosaic-slot-${slot ?? 0}/`;
+  const records: Array<GalleryRecord & { createdAt?: string }> = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.BANDIDO_IMAGES.list({ prefix, ...(cursor ? { cursor } : {}), limit: 1000 });
+    for (const item of page.keys) {
+      if (!isCollectionGalleryKey(item.name)) continue;
+      const alt = typeof item.metadata?.alt === 'string' ? item.metadata.alt : 'صورة المعرض';
+      const createdAt = typeof item.metadata?.createdAt === 'string' ? item.metadata.createdAt : undefined;
+      records.push({ path: item.name, alt, ...(createdAt ? { createdAt } : {}) });
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  records.sort((a, b) => String(a.createdAt || a.path).localeCompare(String(b.createdAt || b.path)));
   return records;
 }
 
@@ -287,6 +308,15 @@ export default {
       return json({ slots: records.map((items) => items.map((item) => ({ ...item, url: `${url.origin}/images?key=${encodeURIComponent(item.path)}` }))) }, 200, allowedOrigin);
     }
 
+    if (url.pathname === '/galleries' && request.method === 'GET') {
+      const id = galleryId(url.searchParams.get('id'));
+      const kind = galleryKind(url.searchParams.get('kind'));
+      const selectedSlot = gallerySlot(url.searchParams.get('slot'));
+      if (!id || !kind || (kind === 'mosaic' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
+      const items = await readCollectionGallery(env, id, kind, selectedSlot ?? undefined);
+      return json({ items: items.map((item) => ({ ...item, url: `${url.origin}/images?key=${encodeURIComponent(item.path)}` })) }, 200, allowedOrigin);
+    }
+
     if (url.pathname === '/admin/login' && request.method === 'POST') {
       if (!allowedOrigin) return json({ error: 'origin_not_allowed' }, 403);
       let input: { username?: unknown; password?: unknown };
@@ -358,6 +388,34 @@ export default {
       const key = url.searchParams.get('key') || '';
       const match = key.match(/^gallery\/slot-([0-3])\//);
       if (!match || !isGalleryKey(key)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
+      await env.BANDIDO_IMAGES.delete(key);
+      return json({ ok: true }, 200, allowedOrigin);
+    }
+
+    if (url.pathname === '/galleries' && ['POST', 'DELETE'].includes(request.method)) {
+      if (!allowedOrigin) return json({ error: 'origin_not_allowed' }, 403);
+      if (!(await adminRequest(request, env))) return json({ error: 'unauthorized' }, 401, allowedOrigin);
+      const id = galleryId(url.searchParams.get('id'));
+      const kind = galleryKind(url.searchParams.get('kind'));
+      const selectedSlot = gallerySlot(url.searchParams.get('slot'));
+      if (!id || !kind || (kind === 'mosaic' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
+      if (request.method === 'POST') {
+        const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() || '';
+        const size = Number(request.headers.get('content-length') || 0);
+        if (!ALLOWED_IMAGE_TYPES.has(type) || size > MAX_IMAGE_SIZE) return json({ error: 'invalid_image' }, 400, allowedOrigin);
+        const bytes = await request.arrayBuffer();
+        if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_SIZE) return json({ error: 'invalid_image_size' }, 400, allowedOrigin);
+        if (!matchesImageType(new Uint8Array(bytes), type)) return json({ error: 'image_type_mismatch' }, 415, allowedOrigin);
+        const folder = kind === 'carousel' ? 'carousel' : `mosaic-slot-${selectedSlot}`;
+        const createdAt = new Date().toISOString();
+        const key = `galleries/${id}/${folder}/${Date.now()}-${crypto.randomUUID()}`;
+        const altHeader = request.headers.get('x-file-name') || '';
+        const alt = altHeader ? decodeURIComponent(altHeader).slice(0, 180) : 'صورة المعرض';
+        await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type, alt, createdAt } });
+        return json({ path: key, url: `${url.origin}/images?key=${encodeURIComponent(key)}`, alt }, 201, allowedOrigin);
+      }
+      const key = url.searchParams.get('key') || '';
+      if (!isCollectionGalleryKey(key) || !key.startsWith(`galleries/${id}/`)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
       await env.BANDIDO_IMAGES.delete(key);
       return json({ ok: true }, 200, allowedOrigin);
     }
