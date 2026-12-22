@@ -330,7 +330,7 @@ function AdminGate() {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ username: 'ezra', password }),
       });
-      const result = await response.json() as { customToken?: string; error?: string; firstLogin?: boolean };
+      const result = await response.json() as { customToken?: string; error?: string; diagnostic?: string; firstLogin?: boolean };
       if (!response.ok || !result.customToken) {
         const messages: Record<string, string> = {
           invalid_credentials: 'بيانات الدخول غير مطابقة. تأكد من إدخال كلمة المرور التي اخترتها أول مرة، مع لغة لوحة المفاتيح والمسافات، من دون إرسالها هنا.',
@@ -340,7 +340,15 @@ function AdminGate() {
           admin_auth_unavailable: 'تعذرت خدمة المصادقة بين Worker وFirebase (503)؛ هذا لا يثبت أن كلمة المرور خاطئة. إذا كانت هذه أول محاولة، استخدم كلمة المرور نفسها التي اخترتها أول مرة ولا تنشئ بديلة.',
           origin_not_allowed: 'عنوان الموقع غير مسموح به في إعداد Worker؛ تحقق من إعداد SITE_ORIGIN.',
         };
-        throw new Error(messages[result.error || ''] || `تعذر إكمال طلب تسجيل الدخول (HTTP ${response.status}).`);
+        const diagnostics: Record<string, string> = {
+          read_admin_record: 'قراءة سجل المدير أو مصادقة خدمة Google',
+          password_hash: 'حساب تحقق كلمة المرور داخل Worker',
+          create_admin_record: 'حفظ سجل المدير الأولي في Firestore',
+          sign_custom_token: 'توقيع رمز جلسة Firebase',
+        };
+        const message = messages[result.error || ''] || `تعذر إكمال طلب تسجيل الدخول (HTTP ${response.status}).`;
+        const diagnostic = diagnostics[result.diagnostic || ''];
+        throw new Error(result.error === 'admin_auth_unavailable' && diagnostic ? `${message} المرحلة المتعثرة: ${diagnostic}.` : message);
       }
       let credential;
       try { credential = await signInWithCustomToken(runtime.auth, result.customToken); }

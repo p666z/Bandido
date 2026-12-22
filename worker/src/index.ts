@@ -207,13 +207,17 @@ export default {
       try { input = await request.json() as typeof input; } catch { return json({ error: 'invalid_json' }, 400, allowedOrigin); }
       if (input.username !== 'ezra' || typeof input.password !== 'string' || input.password.length < 12 || input.password.length > 256) return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
       if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) return json({ error: 'admin_backend_not_configured' }, 503, allowedOrigin);
+      let diagnostic = 'read_admin_record';
       try {
         const existing = await firestore(env, 'settings/admin');
         if (existing.status === 404) {
+          diagnostic = 'password_hash';
           const salt = crypto.getRandomValues(new Uint8Array(16));
           const digest = await passwordHash(input.password, salt);
+          diagnostic = 'create_admin_record';
           const created = await firestore(env, 'settings?documentId=admin', { method: 'POST', body: JSON.stringify({ fields: adminFields(b64url(salt), digest) }) });
           if (!created.ok) return json({ error: 'admin_setup_conflict' }, 409, allowedOrigin);
+          diagnostic = 'sign_custom_token';
           const customToken = await issueFirebaseCustomToken(env);
           return json({ customToken, firstLogin: true }, 200, allowedOrigin);
         }
@@ -223,12 +227,14 @@ export default {
         const salt = fields.salt?.stringValue;
         const saved = fields.passwordHash?.stringValue;
         if (!salt || !saved || fields.username?.stringValue !== 'ezra') return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
+        diagnostic = 'password_hash';
         const actual = await passwordHash(input.password, decodeB64(salt));
         const a = utf8(actual), b = utf8(saved); let diff = a.length ^ b.length;
         for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
         if (diff !== 0) return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
+        diagnostic = 'sign_custom_token';
         return json({ customToken: await issueFirebaseCustomToken(env) }, 200, allowedOrigin);
-      } catch { return json({ error: 'admin_auth_unavailable' }, 503, allowedOrigin); }
+      } catch { return json({ error: 'admin_auth_unavailable', diagnostic }, 503, allowedOrigin); }
     }
 
     if (url.pathname === '/images' && request.method === 'GET') {

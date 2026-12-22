@@ -89,6 +89,15 @@ describe('Cloudflare Worker API', () => {
     expect(await response.json()).toEqual({ error: 'admin_backend_not_configured' });
   });
 
+  it('returns a safe diagnostic stage for backend exceptions without exposing credentials', async () => {
+    const env = { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: 'not-json' };
+    const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+      method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
+    }), env);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'read_admin_record' });
+  });
+
   it('fixes the administrator username to ezra', async () => {
     const response = await worker.fetch(new Request('https://worker.test/admin/login', {
       method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'someone-else', password: 'a long master password' }),
