@@ -5,6 +5,7 @@ const origin = 'https://p666z.github.io';
 const testKv = {
   get: async () => null,
   getWithMetadata: async () => ({ value: null, metadata: null }),
+  list: async () => ({ keys: [], list_complete: true }),
   put: async () => {},
   delete: async () => {},
 };
@@ -86,7 +87,9 @@ describe('Cloudflare Worker API', () => {
   it('returns four independent gallery slots from KV without exposing index records directly', async () => {
     const env = { ...configured, BANDIDO_IMAGES: {
       ...testKv,
-      get: async (key: string) => key === 'gallery/slot-0/index.json' ? JSON.stringify([{ path: 'gallery/slot-0/photo_1', alt: 'شامبو' }]) : null,
+      list: async (options?: { prefix?: string }) => options?.prefix === 'gallery/slot-0/'
+        ? { keys: [{ name: 'gallery/slot-0/photo_1', metadata: { alt: 'شامبو' } }], list_complete: true }
+        : { keys: [], list_complete: true },
     } };
     const response = await worker.fetch(new Request('https://worker.test/gallery', { headers: { Origin: origin } }), env);
     expect(response.status).toBe(200);

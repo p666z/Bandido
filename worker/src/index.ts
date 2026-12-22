@@ -1,6 +1,7 @@
 export interface KVNamespace {
   get(key: string, options?: { type?: 'text' | 'json' | 'arrayBuffer' | 'stream' }): Promise<ArrayBuffer | string | ReadableStream | null>;
   getWithMetadata(key: string, options?: { type?: 'text' | 'json' | 'arrayBuffer' | 'stream' }): Promise<{ value: ArrayBuffer | string | ReadableStream | null; metadata: Record<string, unknown> | null }>;
+  list(options?: { prefix?: string; cursor?: string; limit?: number }): Promise<{ keys: Array<{ name: string; metadata?: Record<string, unknown> }>; list_complete: boolean; cursor?: string }>;
   put(key: string, value: ArrayBuffer | ArrayBufferView | string, options?: { metadata?: Record<string, unknown> }): Promise<void>;
   delete(key: string): Promise<void>;
 }
@@ -51,22 +52,21 @@ function gallerySlot(value: string | null) {
   if (!value || !/^[0-3]$/.test(value)) return null;
   return Number(value);
 }
-function galleryIndexKey(slot: number) { return `gallery/slot-${slot}/index.json`; }
 function isGalleryKey(key: string) { return /^gallery\/slot-[0-3]\/[A-Za-z0-9_-]{1,100}$/.test(key); }
 function isImageKey(key: string) { return /^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key) || isGalleryKey(key); }
 async function readGallery(env: Env, slot: number) {
-  const raw = await env.BANDIDO_IMAGES.get(galleryIndexKey(slot), { type: 'text' });
-  if (typeof raw !== 'string') return [] as GalleryRecord[];
-  try {
-    const parsed = JSON.parse(raw) as unknown;
-    if (!Array.isArray(parsed)) return [] as GalleryRecord[];
-    return parsed.filter((item): item is GalleryRecord => Boolean(item && typeof item === 'object'
-      && typeof (item as GalleryRecord).path === 'string' && isGalleryKey((item as GalleryRecord).path)
-      && typeof (item as GalleryRecord).alt === 'string'));
-  } catch { return [] as GalleryRecord[]; }
-}
-async function writeGallery(env: Env, slot: number, records: GalleryRecord[]) {
-  await env.BANDIDO_IMAGES.put(galleryIndexKey(slot), JSON.stringify(records));
+  const records: GalleryRecord[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await env.BANDIDO_IMAGES.list({ prefix: `gallery/slot-${slot}/`, ...(cursor ? { cursor } : {}), limit: 1000 });
+    for (const item of page.keys) {
+      if (!isGalleryKey(item.name) || item.name.endsWith('/index.json')) continue;
+      const alt = typeof item.metadata?.alt === 'string' ? item.metadata.alt : `صورة المربع ${slot + 1}`;
+      records.push({ path: item.name, alt });
+    }
+    cursor = page.list_complete ? undefined : page.cursor;
+  } while (cursor);
+  return records;
 }
 
 function escapeRawJsonStringControls(source: string) {
@@ -352,18 +352,13 @@ export default {
         const key = `gallery/slot-${selected}/${crypto.randomUUID()}`;
         const altHeader = request.headers.get('x-file-name') || '';
         const alt = altHeader ? decodeURIComponent(altHeader).slice(0, 180) : `صورة المربع ${selected + 1}`;
-        await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type } });
-        const records = await readGallery(env, selected);
-        records.push({ path: key, alt });
-        await writeGallery(env, selected, records);
+        await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type, alt } });
         return json({ path: key, url: `${url.origin}/images?key=${encodeURIComponent(key)}`, alt }, 201, allowedOrigin);
       }
       const key = url.searchParams.get('key') || '';
       const match = key.match(/^gallery\/slot-([0-3])\//);
       if (!match || !isGalleryKey(key)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
-      const slot = Number(match[1]);
       await env.BANDIDO_IMAGES.delete(key);
-      await writeGallery(env, slot, (await readGallery(env, slot)).filter((item) => item.path !== key));
       return json({ ok: true }, 200, allowedOrigin);
     }
 
