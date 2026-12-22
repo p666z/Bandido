@@ -20,11 +20,13 @@ const configured: Env = {
   SITE_ORIGIN: origin,
 };
 
-async function serviceAccountJson(escapedNewlines = false) {
+async function serviceAccountJson(escapedNewlines = false, rawPrivateKeyNewlines = false, doubleEncoded = false) {
   const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
   const privateKey = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
-  return JSON.stringify({ client_email: 'worker@bandido-cfaea.iam.gserviceaccount.com', private_key: escapedNewlines ? privateKey.replace(/\n/g, '\\n') : privateKey, project_id: 'bandido-cfaea' });
+  if (rawPrivateKeyNewlines) return `{"client_email":"worker@bandido-cfaea.iam.gserviceaccount.com","private_key":"${privateKey}","project_id":"bandido-cfaea"}`;
+  const value = JSON.stringify({ client_email: 'worker@bandido-cfaea.iam.gserviceaccount.com', private_key: escapedNewlines ? privateKey.replace(/\n/g, '\\n') : privateKey, project_id: 'bandido-cfaea' });
+  return doubleEncoded ? JSON.stringify(value) : value;
 }
 
 describe('Cloudflare Worker API', () => {
@@ -95,7 +97,7 @@ describe('Cloudflare Worker API', () => {
       method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
     }), env);
     expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'service_account_parse', diagnosticCode: 'unexpected_error' });
+    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'service_account_parse', diagnosticCode: 'invalid_service_account_json' });
   });
 
   it('reports a safe Google OAuth status and never contacts Firestore after rejection', async () => {
@@ -153,6 +155,33 @@ describe('Cloudflare Worker API', () => {
       }), env);
       expect(response.status).toBe(200);
       expect((await response.json()).firstLogin).toBe(true);
+      expect(created).toBe(true);
+    } finally { globalThis.fetch = savedFetch; }
+  });
+
+  it('repairs raw PEM line breaks and double-encoded service-account JSON without exposing it', async () => {
+    const savedFetch = globalThis.fetch;
+    let created = false;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'test-service-token' });
+      if (url.hostname === 'firestore.googleapis.com' && url.pathname.endsWith('/documents/settings/admin')) return new Response(null, { status: 404 });
+      if (url.hostname === 'firestore.googleapis.com' && url.pathname.endsWith('/documents/settings') && url.searchParams.get('documentId') === 'admin' && init?.method === 'POST') { created = true; return Response.json({ name: 'settings/admin' }); }
+      throw new Error(`Unexpected mocked request: ${url.origin}${url.pathname}`);
+    };
+    try {
+      const malformedMultiline = await serviceAccountJson(false, true);
+      const doubleEncoded = await serviceAccountJson(false, false, true);
+      const first = await worker.fetch(new Request('https://worker.test/admin/login', {
+        method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
+      }), { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: malformedMultiline });
+      expect(first.status).toBe(200);
+      expect((await first.json()).firstLogin).toBe(true);
+      const second = await worker.fetch(new Request('https://worker.test/admin/login', {
+        method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
+      }), { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: doubleEncoded });
+      expect(second.status).toBe(200);
+      expect((await second.json()).firstLogin).toBe(true);
       expect(created).toBe(true);
     } finally { globalThis.fetch = savedFetch; }
   });

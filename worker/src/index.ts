@@ -45,10 +45,44 @@ function matchesImageType(bytes: Uint8Array, type: string) {
   return false;
 }
 
+function escapeRawJsonStringControls(source: string) {
+  let result = '';
+  let inString = false;
+  let escaped = false;
+  for (const char of source) {
+    if (inString) {
+      if (escaped) { result += char; escaped = false; continue; }
+      if (char === '\\') { result += char; escaped = true; continue; }
+      if (char === '"') { result += char; inString = false; continue; }
+      const code = char.charCodeAt(0);
+      if (code === 10) { result += '\\n'; continue; }
+      if (code === 13) { result += '\\r'; continue; }
+      if (code === 9) { result += '\\t'; continue; }
+      if (code < 32) { result += `\\u${code.toString(16).padStart(4, '0')}`; continue; }
+      result += char;
+    } else {
+      if (char === '"') inString = true;
+      result += char;
+    }
+  }
+  return result;
+}
+
 function getServiceAccount(env: Env) {
-  const parsed = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON) as { client_email?: string; private_key?: string; project_id?: string };
-  if (!parsed.client_email || !parsed.private_key || parsed.project_id !== env.FIREBASE_PROJECT_ID) throw new Error('invalid_service_account');
-  return parsed as { client_email: string; private_key: string; project_id: string };
+  let parsed: unknown;
+  try { parsed = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON); }
+  catch {
+    try { parsed = JSON.parse(escapeRawJsonStringControls(env.FIREBASE_SERVICE_ACCOUNT_JSON)); }
+    catch { throw new Error('invalid_service_account_json'); }
+  }
+  if (typeof parsed === 'string') {
+    try { parsed = JSON.parse(parsed); }
+    catch { throw new Error('invalid_service_account'); }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) throw new Error('invalid_service_account');
+  const serviceAccount = parsed as { client_email?: string; private_key?: string; project_id?: string };
+  if (!serviceAccount.client_email || !serviceAccount.private_key || serviceAccount.project_id !== env.FIREBASE_PROJECT_ID) throw new Error('invalid_service_account');
+  return serviceAccount as { client_email: string; private_key: string; project_id: string };
 }
 
 async function signJwt(payload: Record<string, unknown>, env: Env, onStage?: (stage: string) => void) {
