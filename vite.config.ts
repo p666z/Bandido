@@ -14,6 +14,7 @@ export default defineConfig({
       input: {
         main: resolve(process.cwd(), 'app/index.html'),
         ezra: resolve(process.cwd(), 'app/ezra.html'),
+        ezraPath: resolve(process.cwd(), 'app/EZRA/index.html'),
       },
       output: {
         manualChunks(id) {
