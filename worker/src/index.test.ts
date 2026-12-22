@@ -224,6 +224,7 @@ describe('Cloudflare Worker API', () => {
       expect(created?.fields?.passwordHash?.stringValue).toBeTruthy();
       expect(created?.fields?.passwordHash?.stringValue).not.toBe(password);
       expect(created?.fields?.salt?.stringValue).toBeTruthy();
+      expect(created?.fields?.algorithm?.stringValue).toBe('PBKDF2-SHA256-100000');
     } finally { globalThis.fetch = savedFetch; }
   });
 });

@@ -124,13 +124,14 @@ async function firestore(env: Env, path: string, init: RequestInit = {}, onStage
 }
 
 function firestoreString(value: string) { return { stringValue: value }; }
+const PBKDF2_ITERATIONS = 100_000;
 function adminFields(salt: string, passwordHash: string) {
-  return { username: firestoreString('ezra'), salt: firestoreString(salt), passwordHash: firestoreString(passwordHash), algorithm: firestoreString('PBKDF2-SHA256-210000'), updatedAt: { timestampValue: new Date().toISOString() } };
+  return { username: firestoreString('ezra'), salt: firestoreString(salt), passwordHash: firestoreString(passwordHash), algorithm: firestoreString(`PBKDF2-SHA256-${PBKDF2_ITERATIONS}`), updatedAt: { timestampValue: new Date().toISOString() } };
 }
 
 async function passwordHash(password: string, salt: Uint8Array) {
   const key = await crypto.subtle.importKey('raw', utf8(password), 'PBKDF2', false, ['deriveBits']);
-  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt.slice().buffer as ArrayBuffer, iterations: 210000, hash: 'SHA-256' }, key, 256);
+  const bits = await crypto.subtle.deriveBits({ name: 'PBKDF2', salt: salt.slice().buffer as ArrayBuffer, iterations: PBKDF2_ITERATIONS, hash: 'SHA-256' }, key, 256);
   return b64url(new Uint8Array(bits));
 }
 
