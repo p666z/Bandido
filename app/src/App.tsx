@@ -331,8 +331,20 @@ function AdminGate() {
         body: JSON.stringify({ username: 'ezra', password }),
       });
       const result = await response.json() as { idToken?: string; error?: string; firstLogin?: boolean };
-      if (!response.ok || !result.idToken) throw new Error(result.error === 'admin_setup_conflict' ? 'اكتمل الإعداد الأولي؛ استخدم كلمة المرور التي حُفظت أولًا.' : result.error === 'admin_backend_not_configured' ? 'اعتماد Firebase الإداري لم يُضبط على Worker بعد.' : 'اسم المستخدم أو كلمة المرور غير صحيحين.');
-      const credential = await signInWithCustomToken(runtime.auth, result.idToken);
+      if (!response.ok || !result.idToken) {
+        const messages: Record<string, string> = {
+          invalid_credentials: 'بيانات الدخول غير مطابقة. تأكد من إدخال كلمة المرور التي اخترتها أول مرة، مع لغة لوحة المفاتيح والمسافات، من دون إرسالها هنا.',
+          admin_setup_conflict: 'اكتمل الإعداد الأولي؛ استخدم كلمة المرور التي حُفظت أولًا.',
+          admin_backend_not_configured: 'اعتماد Firebase الإداري غير مضبوط على Worker.',
+          admin_store_unavailable: 'تعذر على Worker الوصول إلى سجل EZRA في Firestore؛ هذه مشكلة خدمة وليست دليلًا على أن كلمة المرور خاطئة.',
+          admin_auth_unavailable: 'تعذرت خدمة المصادقة بين Worker وFirebase (503)؛ هذا لا يثبت أن كلمة المرور خاطئة. إذا كانت هذه أول محاولة، استخدم كلمة المرور نفسها التي اخترتها أول مرة ولا تنشئ بديلة.',
+          origin_not_allowed: 'عنوان الموقع غير مسموح به في إعداد Worker؛ تحقق من إعداد SITE_ORIGIN.',
+        };
+        throw new Error(messages[result.error || ''] || `تعذر إكمال طلب تسجيل الدخول (HTTP ${response.status}).`);
+      }
+      let credential;
+      try { credential = await signInWithCustomToken(runtime.auth, result.idToken); }
+      catch { throw new Error('استجاب Worker لكن Firebase لم يُنشئ جلسة EZRA. هذه مشكلة ربط أو مصادقة خدمة، وليست تأكيدًا على خطأ كلمة المرور.'); }
       const claims = await getIdTokenResult(credential.user, true);
       if (claims.claims.admin !== true || claims.claims.username !== 'ezra') { await signOut(runtime.auth); throw new Error('تعذر إثبات صلاحية EZRA.'); }
       setAdmin(credential.user);
