@@ -573,9 +573,9 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     setBusy(true); setMessage('');
     const selected = Array.from(files).map((file, index) => ({ path: `pending-${slot}-${Date.now()}-${index}`, url: URL.createObjectURL(file), alt: file.name }));
     setPendingMosaicImages((old) => old.map((images, index) => index === slot ? selected : images));
+    const created: GalleryImage[] = [];
     try {
       const token = await getIdToken(user);
-      const created: GalleryImage[] = [];
       for (const file of Array.from(files)) {
         if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.');
         const response = await fetch(`${workerUrl}/gallery?slot=${slot}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'content-type': file.type, 'x-file-name': encodeURIComponent(file.name) }, body: file });
@@ -588,7 +588,15 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
       setMosaicImages((old) => old.map((images, index) => index === slot ? [...images, ...created] : images));
       await logAdmin(db, user.uid, 'upload-mosaic-media', `mosaic-${slot + 1}`);
       setMessage(`تم رفع ${created.length} صورة إلى المربع ${slot + 1}.`);
-    } catch (caught) { setMessage(`${caught instanceof Error ? caught.message : 'تعذر رفع صور المربع إلى KV.'} المعاينة ظاهرة محليًا، أعد المحاولة بعد التحقق من الاتصال.`); }
+    } catch (caught) {
+      if (created.length) {
+        selected.slice(0, created.length).forEach((image) => URL.revokeObjectURL(image.url));
+        setPendingMosaicImages((old) => old.map((images, index) => index === slot ? images.slice(created.length) : images));
+        setMosaicImages((old) => old.map((images, index) => index === slot ? [...images, ...created] : images));
+        await logAdmin(db, user.uid, 'upload-mosaic-media-partial', `mosaic-${slot + 1}`);
+      }
+      setMessage(`${created.length ? `تم رفع ${created.length} صورة، ` : ''}${caught instanceof Error ? caught.message : 'تعذر رفع صور المربع إلى KV.'} المعاينات المتبقية محلية، أعد المحاولة.`);
+    }
     finally { setBusy(false); }
   };
   const removeGalleryImage = async (slot: number, image: GalleryImage) => {
