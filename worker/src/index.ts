@@ -93,18 +93,12 @@ async function passwordHash(password: string, salt: Uint8Array) {
   return b64url(new Uint8Array(bits));
 }
 
-async function issueFirebaseIdToken(env: Env) {
+async function issueFirebaseCustomToken(env: Env) {
   const now = Math.floor(Date.now() / 1000);
   const customToken = await signJwt({ iss: getServiceAccount(env).client_email, sub: getServiceAccount(env).client_email,
     aud: 'https://identitytoolkit.googleapis.com/google.identity.identitytoolkit.v1.IdentityToolkit', iat: now, exp: now + 3600,
     uid: 'ezra-admin', claims: { admin: true, username: 'ezra' } }, env);
-  const response = await fetch(`https://identitytoolkit.googleapis.com/v1/accounts:signInWithCustomToken?key=${encodeURIComponent(env.FIREBASE_API_KEY)}`, {
-    method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ token: customToken, returnSecureToken: true }),
-  });
-  if (!response.ok) throw new Error('firebase_custom_token_exchange_failed');
-  const data = await response.json() as { idToken?: string; refreshToken?: string; expiresIn?: string };
-  if (!data.idToken) throw new Error('firebase_id_token_missing');
-  return { idToken: data.idToken, refreshToken: data.refreshToken, expiresIn: data.expiresIn };
+  return customToken;
 }
 
 async function verifyAdminIdToken(token: string, projectId: string) {
@@ -220,8 +214,8 @@ export default {
           const digest = await passwordHash(input.password, salt);
           const created = await firestore(env, 'settings?documentId=admin', { method: 'POST', body: JSON.stringify({ fields: adminFields(b64url(salt), digest) }) });
           if (!created.ok) return json({ error: 'admin_setup_conflict' }, 409, allowedOrigin);
-          const token = await issueFirebaseIdToken(env);
-          return json({ ...token, firstLogin: true }, 200, allowedOrigin);
+          const customToken = await issueFirebaseCustomToken(env);
+          return json({ customToken, firstLogin: true }, 200, allowedOrigin);
         }
         if (!existing.ok) return json({ error: 'admin_store_unavailable' }, 503, allowedOrigin);
         const data = await existing.json() as { fields?: Record<string, { stringValue?: string }> };
@@ -233,7 +227,7 @@ export default {
         const a = utf8(actual), b = utf8(saved); let diff = a.length ^ b.length;
         for (let i = 0; i < Math.max(a.length, b.length); i++) diff |= (a[i] || 0) ^ (b[i] || 0);
         if (diff !== 0) return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
-        return json(await issueFirebaseIdToken(env), 200, allowedOrigin);
+        return json({ customToken: await issueFirebaseCustomToken(env) }, 200, allowedOrigin);
       } catch { return json({ error: 'admin_auth_unavailable' }, 503, allowedOrigin); }
     }
 

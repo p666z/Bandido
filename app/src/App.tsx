@@ -330,8 +330,8 @@ function AdminGate() {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ username: 'ezra', password }),
       });
-      const result = await response.json() as { idToken?: string; error?: string; firstLogin?: boolean };
-      if (!response.ok || !result.idToken) {
+      const result = await response.json() as { customToken?: string; error?: string; firstLogin?: boolean };
+      if (!response.ok || !result.customToken) {
         const messages: Record<string, string> = {
           invalid_credentials: 'بيانات الدخول غير مطابقة. تأكد من إدخال كلمة المرور التي اخترتها أول مرة، مع لغة لوحة المفاتيح والمسافات، من دون إرسالها هنا.',
           admin_setup_conflict: 'اكتمل الإعداد الأولي؛ استخدم كلمة المرور التي حُفظت أولًا.',
@@ -343,7 +343,7 @@ function AdminGate() {
         throw new Error(messages[result.error || ''] || `تعذر إكمال طلب تسجيل الدخول (HTTP ${response.status}).`);
       }
       let credential;
-      try { credential = await signInWithCustomToken(runtime.auth, result.idToken); }
+      try { credential = await signInWithCustomToken(runtime.auth, result.customToken); }
       catch { throw new Error('استجاب Worker لكن Firebase لم يُنشئ جلسة EZRA. هذه مشكلة ربط أو مصادقة خدمة، وليست تأكيدًا على خطأ كلمة المرور.'); }
       const claims = await getIdTokenResult(credential.user, true);
       if (claims.claims.admin !== true || claims.claims.username !== 'ezra') { await signOut(runtime.auth); throw new Error('تعذر إثبات صلاحية EZRA.'); }

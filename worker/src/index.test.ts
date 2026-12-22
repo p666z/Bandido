@@ -97,7 +97,7 @@ describe('Cloudflare Worker API', () => {
     expect(await response.json()).toEqual({ error: 'invalid_credentials' });
   });
 
-  it('stores the first EZRA password as a salted hash and issues the initial session', async () => {
+  it('stores the first EZRA password as a salted hash and returns a Firebase custom token', async () => {
     const savedFetch = globalThis.fetch;
     let created: { fields?: Record<string, { stringValue?: string }> } | undefined;
     globalThis.fetch = async (input, init) => {
@@ -108,7 +108,6 @@ describe('Cloudflare Worker API', () => {
         created = JSON.parse(String(init.body)) as typeof created;
         return Response.json({ name: 'settings/admin' });
       }
-      if (url.hostname === 'identitytoolkit.googleapis.com') return Response.json({ idToken: 'test-firebase-id-token', refreshToken: 'test-refresh', expiresIn: '3600' });
       throw new Error(`Unexpected mocked request: ${url.origin}${url.pathname}`);
     };
     try {
@@ -118,7 +117,12 @@ describe('Cloudflare Worker API', () => {
         method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password }),
       }), env);
       expect(response.status).toBe(200);
-      expect(await response.json()).toMatchObject({ idToken: 'test-firebase-id-token', firstLogin: true });
+      const result = await response.json() as { customToken: string; firstLogin: boolean };
+      expect(result.firstLogin).toBe(true);
+      expect(result.customToken.split('.')).toHaveLength(3);
+      const payload = JSON.parse(atob(result.customToken.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))) as { uid: string; claims: { admin?: boolean; username?: string } };
+      expect(payload.uid).toBe('ezra-admin');
+      expect(payload.claims).toMatchObject({ admin: true, username: 'ezra' });
       expect(created?.fields?.username?.stringValue).toBe('ezra');
       expect(created?.fields?.passwordHash?.stringValue).toBeTruthy();
       expect(created?.fields?.passwordHash?.stringValue).not.toBe(password);
