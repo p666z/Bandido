@@ -554,6 +554,7 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   };
   const publishMosaicSlots = async (slots: string[]) => {
     const normalized = slots.map((value) => value.trim().slice(0, 80));
+    setBusy(true); setMessage('');
     try {
       await setDoc(doc(db, 'settings', 'public'), { mosaicSlots: normalized, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
       setMosaicSlots(normalized);
@@ -565,6 +566,7 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
       await logAdmin(db, user.uid, 'mosaic-slots', undefined);
       setMessage('تم حفظ ونشر تقسيمات المعرض الرباعي للزوار.');
     } catch { setMessage('تعذر حفظ تقسيمات المعرض.'); }
+    finally { setBusy(false); }
   };
   const uploadGalleryImages = async (slot: number, files: FileList | null) => {
     if (!files?.length) return;
