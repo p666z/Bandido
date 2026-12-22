@@ -341,7 +341,11 @@ function AdminGate() {
           origin_not_allowed: 'عنوان الموقع غير مسموح به في إعداد Worker؛ تحقق من إعداد SITE_ORIGIN.',
         };
         const diagnostics: Record<string, string> = {
-          google_token_exchange: 'توقيع حساب الخدمة وتبادل رمز Google',
+          service_account_parse: 'قراءة إعداد حساب الخدمة والتحقق من المشروع',
+          private_key_import: 'تحويل المفتاح الخاص إلى مفتاح توقيع صالح',
+          jwt_sign: 'توقيع رمز حساب الخدمة محليًا',
+          google_oauth_request: 'إرسال طلب اعتماد إلى Google',
+          google_oauth_response: 'استجابة Google لطلب اعتماد الخدمة',
           firestore_read: 'إرسال طلب قراءة سجل المدير إلى Firestore',
           password_hash: 'حساب تحقق كلمة المرور داخل Worker',
           create_admin_record: 'حفظ سجل المدير الأولي في Firestore',

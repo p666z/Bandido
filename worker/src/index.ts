@@ -51,23 +51,29 @@ function getServiceAccount(env: Env) {
   return parsed as { client_email: string; private_key: string; project_id: string };
 }
 
-async function signJwt(payload: Record<string, unknown>, env: Env) {
+async function signJwt(payload: Record<string, unknown>, env: Env, onStage?: (stage: string) => void) {
+  onStage?.('service_account_parse');
   const sa = getServiceAccount(env);
-  const pkcs8 = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
+  onStage?.('private_key_import');
+  const pkcs8 = sa.private_key.replace(/\\r\\n/g, '\n').replace(/\\n/g, '\n').replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g, '');
   const key = await crypto.subtle.importKey('pkcs8', decodeB64(pkcs8), { name: 'RSASSA-PKCS1-v1_5', hash: 'SHA-256' }, false, ['sign']);
   const unsigned = `${tokenPart({ alg: 'RS256', typ: 'JWT' })}.${tokenPart(payload)}`;
+  onStage?.('jwt_sign');
   const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', key, utf8(unsigned)));
   return `${unsigned}.${b64url(signature)}`;
 }
 
-async function serviceAccessToken(env: Env) {
+async function serviceAccessToken(env: Env, onStage?: (stage: string) => void) {
+  onStage?.('service_account_parse');
   const sa = getServiceAccount(env);
   const now = Math.floor(Date.now() / 1000);
-  const assertion = await signJwt({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }, env);
+  const assertion = await signJwt({ iss: sa.client_email, scope: 'https://www.googleapis.com/auth/datastore', aud: 'https://oauth2.googleapis.com/token', iat: now, exp: now + 3600 }, env, onStage);
+  onStage?.('google_oauth_request');
   const response = await fetch('https://oauth2.googleapis.com/token', {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
   });
+  onStage?.('google_oauth_response');
   if (!response.ok) throw new Error(`google_oauth_http_${response.status}`);
   const data = await response.json() as { access_token?: string };
   if (!data.access_token) throw new Error('google_oauth_access_token_missing');
@@ -75,8 +81,7 @@ async function serviceAccessToken(env: Env) {
 }
 
 async function firestore(env: Env, path: string, init: RequestInit = {}, onStage?: (stage: string) => void) {
-  onStage?.('google_token_exchange');
-  const accessToken = await serviceAccessToken(env);
+  const accessToken = await serviceAccessToken(env, onStage);
   onStage?.('firestore_read');
   const response = await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${path}`, {
     ...init, headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json', ...(init.headers || {}) },
@@ -209,7 +214,7 @@ export default {
       try { input = await request.json() as typeof input; } catch { return json({ error: 'invalid_json' }, 400, allowedOrigin); }
       if (input.username !== 'ezra' || typeof input.password !== 'string' || input.password.length < 12 || input.password.length > 256) return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
       if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) return json({ error: 'admin_backend_not_configured' }, 503, allowedOrigin);
-      let diagnostic = 'google_token_exchange';
+      let diagnostic = 'service_account_parse';
       try {
         const existing = await firestore(env, 'settings/admin', {}, (stage) => { diagnostic = stage; });
         if (existing.status === 404) {

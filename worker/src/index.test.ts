@@ -20,11 +20,11 @@ const configured: Env = {
   SITE_ORIGIN: origin,
 };
 
-async function serviceAccountJson() {
+async function serviceAccountJson(escapedNewlines = false) {
   const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
   const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
   const privateKey = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
-  return JSON.stringify({ client_email: 'worker@bandido-cfaea.iam.gserviceaccount.com', private_key: privateKey, project_id: 'bandido-cfaea' });
+  return JSON.stringify({ client_email: 'worker@bandido-cfaea.iam.gserviceaccount.com', private_key: escapedNewlines ? privateKey.replace(/\n/g, '\\n') : privateKey, project_id: 'bandido-cfaea' });
 }
 
 describe('Cloudflare Worker API', () => {
@@ -95,7 +95,7 @@ describe('Cloudflare Worker API', () => {
       method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
     }), env);
     expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'google_token_exchange', diagnosticCode: 'unexpected_error' });
+    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'service_account_parse', diagnosticCode: 'unexpected_error' });
   });
 
   it('reports a safe Google OAuth status and never contacts Firestore after rejection', async () => {
@@ -113,7 +113,7 @@ describe('Cloudflare Worker API', () => {
         method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
       }), env);
       expect(response.status).toBe(503);
-      expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'google_token_exchange', diagnosticCode: 'google_oauth_http_400' });
+      expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'google_oauth_response', diagnosticCode: 'google_oauth_http_400' });
       expect(firestoreCalls).toBe(0);
     } finally { globalThis.fetch = savedFetch; }
   });
@@ -133,6 +133,27 @@ describe('Cloudflare Worker API', () => {
       }), env);
       expect(response.status).toBe(503);
       expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'firestore_read', diagnosticCode: 'unexpected_error' });
+    } finally { globalThis.fetch = savedFetch; }
+  });
+
+  it('successfully signs in with a service-account key whose newlines were stored as literal backslash-n', async () => {
+    const savedFetch = globalThis.fetch;
+    let created = false;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'test-service-token' });
+      if (url.hostname === 'firestore.googleapis.com' && url.pathname.endsWith('/documents/settings/admin')) return new Response(null, { status: 404 });
+      if (url.hostname === 'firestore.googleapis.com' && url.pathname.endsWith('/documents/settings') && url.searchParams.get('documentId') === 'admin' && init?.method === 'POST') { created = true; return Response.json({ name: 'settings/admin' }); }
+      throw new Error(`Unexpected mocked request: ${url.origin}${url.pathname}`);
+    };
+    try {
+      const env = { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: await serviceAccountJson(true) };
+      const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+        method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
+      }), env);
+      expect(response.status).toBe(200);
+      expect((await response.json()).firstLogin).toBe(true);
+      expect(created).toBe(true);
     } finally { globalThis.fetch = savedFetch; }
   });
 
