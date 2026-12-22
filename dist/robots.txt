@@ -1,0 +1,3 @@
+User-agent: *
+Allow: /
+Sitemap: https://p666z.github.io/Bandido/sitemap.xml
