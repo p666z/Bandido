@@ -239,7 +239,8 @@ blockquote { margin: 14px 0 0; padding-inline-start: 12px; border-inline-start: 
 .mosaic-pending { display: flex !important; flex-wrap: wrap; gap: 8px; width: 100% !important; padding-top: 6px; border-top: 1px dashed var(--line); color: var(--muted); }
 .mosaic-pending > small { flex-basis: 100%; }
 .mosaic-pending > div { width: 124px !important; }
-.mosaic-admin-images button { padding: 5px 7px; font-size: 12px; }
+.mosaic-admin-images button { padding: 5px 7px; font-size: 12px; border: 1px solid #ffffff3d; border-radius: 8px; background: #ffffff0d; color: var(--text); }
+.mosaic-admin-images button:hover { border-color: var(--red); color: var(--red); background: #e8566a18; }
 .file-button { display: inline-flex; align-items: center; gap: 8px; position: relative; cursor: pointer; }
 .file-button input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .file-button.compact { padding: 7px; }
