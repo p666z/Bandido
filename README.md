@@ -1,8 +1,8 @@
-# BANDIDO — متجر العلامة وموقعها
+# BANDIDO — الموقع ولوحة EZRA
 
-متجر عربي RTL مبني بـ React وTypeScript وVite. يعمل GitHub Pages حاليًا من ملفات البناء في جذر فرع `main` لأن الإعداد يستخدم branch-root.
+واجهة عربية RTL مبنية بـ React 19 وTypeScript وVite، وتُنشر حاليًا على GitHub Pages. التطبيق يستخدم Firebase Auth وCloud Firestore، بينما تمر صور المنشورات في التصميم الجديد عبر Cloudflare Worker إلى KV. المشروع محليًا في `/home/ubuntu/Bandido`.
 
-## تشغيل وفحص محلي
+## الفحص المحلي
 
 ```sh
 npm ci
@@ -10,68 +10,34 @@ npm test
 npm run build
 ```
 
-ينشئ Vite الناتج في `dist/`. لتحديث GitHub Pages بالطريقة الحالية، انسخ الناتج المبني فقط إلى جذر المستودع ثم ارفعه إلى `origin/main`:
+اختبارات الوحدة الحالية: 14 اختبارًا. ينتج Vite الملفات داخل `dist/`. يستخدم التطبيق `HashRouter` لتوافق GitHub Pages ومسار الإدارة الوحيد هو `/#/EZRA` (صفحة `ezra.html` تحوّل إليه). يُنشر الموقع legacy من `main:/`، لذلك تُنسخ ملفات `dist/` إلى جذر النشر مع الإبقاء على ملفات المصدر. ظهور الواجهة لا يعني اكتمال تكاملها: تسجيل EZRA والتفاعلات والصور يتطلب نشر Worker وقواعد Firebase.
 
-```sh
-rm -rf assets
-cp -a dist/. .
-git add -A
-git commit -m "build: publish BANDIDO site"
-git push origin main
-```
+## EZRA وFirebase
 
-لا تضف `node_modules/` أو ملفات `.env*` أو بيانات Service Account إلى Git؛ `.env.example` وحده مثال آمن. يستخدم التطبيق `HashRouter` للعمل عند استضافة GitHub Pages من `/Bandido/`.
+اسم المدير ثابت `ezra` ولا يقبل الموقع دخولًا إداريًا عبر البريد/كلمة المرور. عند أول إرسال لكلمة مرور صحيحة الطول، ينشئ Worker سجل `settings/admin` مرة واحدة ويحفظ salt وPBKDF2-SHA256 hash فقط، ثم يصدر Firebase custom token بclaims محددة. لا يوجد حقل اسم مستخدم قابل للتعديل أو رمز إعداد إضافي. بعد إنشاء السجل، تعمل كلمة المرور الأولى وحدها؛ أي محاولة تسجيل متزامنة لا تستبدلها. مفتاح حساب الخدمة يبقى Worker secret ولا يوضع في Git أو الواجهة.
 
-## Firebase — مشروع `bandido-cfaea`
+صور المنشورات تُرفع وتُحذف فقط عبر `/images` في Worker؛ تُحظر عمليات الكتابة على `/posts/**` في Firebase Storage. القراءة القديمة بقيت لتوافق ملفات سبق رفعها. الإعجابات والمشاهدات تمر عبر `/interactions/...` بعد التحقق من Firebase ID token، وتُقرأ العدادات العامة لحظيًا من `post_interactions/{postId}`. قواعد `firestore.rules` تمنع العميل من كتابة تلك العدادات أو مستندات التفاعل مباشرة.
 
-يستخدم التطبيق Firebase Authentication وCloud Firestore وFirebase Storage. إعداد Firebase للويب يصل إلى المتصفح وقت التشغيل من Cloudflare Worker بدل تخزينه في ملفات المصدر. تذكير: `apiKey` في إعداد Firebase للويب معرّف عميل عام وليس اعتمادًا إداريًا؛ قواعد Firebase هي حاجز التفويض الفعلي. لا تضع Service Account JSON أو مفاتيح إدارة في الواجهة أو المستودع.
+راجع `firestore.rules` و`storage.rules` قبل نشرهما إلى مشروع `bandido-cfaea`. يتطلب ذلك Firebase CLI موثقًا أو نشر القواعد من Google Cloud Console. فعّل Anonymous Auth للزوار وCustom Auth عبر Firebase Identity Toolkit إذا لم يكونا مفعّلين. حساب الخدمة `bandido-worker@bandido-cfaea.iam.gserviceaccount.com` أُنشئ ومُنح دور `Cloud Datastore User`، وحُفظ مفتاحه كـWorker secret دون ترك ملف المفتاح في مجلد المشروع أو التنزيلات.
 
-1. فعّل Email/Password للمدير وAnonymous Authentication للزوار الذين يستخدمون الإعجاب.
-2. أنشئ مستخدم المدير، ثم امنحه custom claim باسم `admin: true` من بيئة موثوقة باستخدام Firebase Admin SDK. لا تضف واجهة عامة لتعيين هذا الدور.
-3. راجع القواعد، ثم من جذر المستودع نفّذ بعد تسجيل دخول Firebase CLI بحساب مالك المشروع:
+## Cloudflare Worker وKV
 
-   ```sh
-   firebase deploy --only database,firestore:rules,firestore:indexes,storage --project bandido-cfaea
-   ```
+اسم Worker: `bandido-firebase-config`، وعنوانه المعروف `https://bandido-firebase-config.bandido-cfaea.workers.dev`. KV binding في `worker/wrangler.toml` يشير إلى namespace `bandido-post-images` الحالي. مصدر Worker والاختبارات في `worker/src/`.
 
-   يستخدم الموقع Firestore وStorage؛ `database.rules.json` لقواعد Realtime Database إذا قررت استخدامه أيضًا. لا تُنشر القواعد من دون مراجعتها في Console أو Emulator.
-4. راجع قيود مفتاح Firebase في Google Cloud Console (HTTP referrers للموقع وواجهات APIs اللازمة). لا تعتمد على قيد referrer بدل قواعد Firebase.
-5. رفع صور الإدارة يقبل JPEG/PNG/WebP/AVIF حتى 15MB. يلزم إعداد Storage وbucket متاحان على خطة Firebase؛ لم يُختبر الرفع الفعلي بعد.
+تم التحقق من وجود `FIREBASE_SERVICE_ACCOUNT_JSON` كـWorker secret، ومن إعداد قيم Firebase العامة وKV binding. لا يحتاج الكود الحالي إلى `EZRA_BOOTSTRAP_SECRET`؛ قد تبقى قيمة قديمة في إعدادات Worker لكنها غير مستخدمة. لا تضع أي قيمة سرية في أوامر shell أو ملفات المشروع. بعد نشر Worker، يختار المالك كلمة المرور الرئيسية بنفسه عبر صفحة `/EZRA`؛ لا تنشئ `settings/admin` نيابةً عنه.
 
-ملفات القواعد هي `database.rules.json` و`firestore.rules` و`storage.rules`، وفهرس Firestore في `firestore.indexes.json`. قواعد likes تمنع الزوار من قراءة UID الآخرين، والإعجاب يتطلب Auth مجهولًا أو حسابًا مسجلًا. تهيئة Firebase Authentication غير مكتملة حاليًا؛ لذلك لا يُعدّ تسجيل الدخول أو الإعجاب جاهزًا بعد، ولا توجد عدادات مشاهدات/إعجابات عامة موثوقة.
-
-## Cloudflare Worker
-
-المصدر في `worker/`. Worker `bandido-firebase-config` منشور على `https://bandido-firebase-config.bandido-cfaea.workers.dev` ويرجع إعداد Firebase العام عبر `/firebase-config`. لإعادة نشر تحديثات المصدر بعد تسجيل الدخول إلى حساب Cloudflare:
-
-```sh
-npx wrangler deploy --config worker/wrangler.toml
-npx wrangler secret put FIREBASE_API_KEY --config worker/wrangler.toml
-npx wrangler secret put FIREBASE_AUTH_DOMAIN --config worker/wrangler.toml
-npx wrangler secret put FIREBASE_PROJECT_ID --config worker/wrangler.toml
-npx wrangler secret put FIREBASE_STORAGE_BUCKET --config worker/wrangler.toml
-npx wrangler secret put FIREBASE_MESSAGING_SENDER_ID --config worker/wrangler.toml
-npx wrangler secret put FIREBASE_APP_ID --config worker/wrangler.toml
-```
-
-أدخل القيم بموجه Wrangler، لا في الأمر ولا في ملف. `SITE_ORIGIN` في `worker/wrangler.toml` مضبوط إلى `https://p666z.github.io` لاستخدام CORS. بعد النشر، ضع عنوان Worker العام في ملف محلي غير متتبع `.env.local`:
+يوضع عنوان Worker في `.env.local` غير المتعقب للبناء المحلي:
 
 ```env
-VITE_BANDIDO_WORKER_URL=https://<worker>.<account>.workers.dev
+VITE_BANDIDO_WORKER_URL=https://bandido-firebase-config.bandido-cfaea.workers.dev
 ```
 
-ثم ابنِ الموقع وانسخ `dist/.` إلى الجذر وادفع الناتج إلى `main`. كل قيمة يرسلها `/firebase-config` إلى المتصفح تصبح مرئية للزائر؛ هذا مقصود لإعداد Firebase العام وليس سرًا. قواعد Firestore/Storage هي التفويض. المسار `/generate-image` يتحقق من المدخلات ويعيد `503 image_provider_not_configured` إلى أن يُربط مزود صور مرخّص؛ لا ينتج صورًا وهمية.
+الإعداد العام المرسل عبر `/firebase-config` هو بيانات عميل Firebase وليس اعتماد إدارة. CORS وحده ليس تفويضًا؛ قواعد Firebase والتحقق من الرموز هما الحاجز الأمني. `/generate-image` يبقى غير متاح ما لم يُربط مزود صور.
 
-يمكن فحص Worker بطلب `GET /health` و`GET /firebase-config` من أصل الموقع. تقييد CORS لا يعادل مصادقة ولا يحمي Firebase من عميل مباشر.
+## محتوى الحساب
 
-## محتوى Instagram
+الأرشيف جزئي: أمكن التحقق محليًا من 13 سجلًا من أصل 43 منشورًا معروضًا للحساب وقت الفحص. لا يعلن الموقع اكتمال الأرشيف ولا تُختلق سجلات أو صور. بيانات Firestore تُدمج حسب shortcode من دون تكرار.
 
-المصدر الرسمي هو `https://www.instagram.com/bandido_iraq2/`. أُدرجت محليًا 13 صورة منشور أصلية مع الأوصاف وروابط المنشورات الدائمة لتظهر حتى عند غياب Firebase/Worker، وتُدمج بيانات Firestore حسب shortcode دون تكرار. ظهر للحساب 43 منشورًا وقت الفحص، لكن الروابط العامة التي أمكن التحقق منها واستخراجها كانت 13 فقط؛ لذلك هذا استيراد جزئي لا أرشيف كامل. تظهر الخلاصة الكاملة المتاحة على الرئيسية، وحركة fisheye المتجاوبة على الرئيسية والصفحات الداخلية مستوحاة من منطق ومعايرة معرض Chat العام.
+## حالة التفعيل في هذا التسليم
 
-## لوحة الإدارة
-
-المدخل المنفصل هو `/Bandido/ezra.html` ويحوّل إلى بوابة `/#/EZRA` (يوجد `/#/admin` للتوافق). يستخدم Firebase Auth وcustom claim، بينما Firestore وStorage Rules يفرضان دور المدير من جهة الخادم. الإصدار الحالي يدعم إنشاء وتحرير ونشر المنشورات، استيراد JSON، رفع صور إلى Storage، سلة واستعادة وحذفًا نهائيًا بعد تأكيد، تغيير الثيم العام وسجل نشاط مختصر. يلزم تفعيل Email/Password في Firebase، وإنشاء حساب المدير ومنحه claim `admin: true` من بيئة موثوقة قبل أن يعمل الدخول؛ لا توجد واجهة تسجيل أولي عامة ولا حفظ لكلمة المرور في الصفحة أو الكوكي.
-
-## النشر والحماية
-
-GitHub Pages يخدم الموقع عبر HTTPS. لم يتم إعداد Cloudflare WAF أو DNS أو rate limiting على `p666z.github.io`; هذه الخدمات تحتاج تفويض Cloudflare، وحماية Zone على نطاق GitHub Pages تتطلب عادةً نطاقًا مملوكًا ومضافًا إلى Cloudflare. ملف `robots.txt` في مستودع المشروع سيكون على مسار `/Bandido/robots.txt` وليس جذر النطاق، لذلك لا يغني عن إعداد robots على جذر نطاق مخصص.
+اجتاز المصدر `npm test` (14 اختبارًا) و`npm run build` مع تضمين عنوان Worker في بناء الواجهة. تم إعداد Worker secrets وFirebase vars وKV binding. رُفعت ملفات الواجهة المبنية وصفحة EZRA إلى جذر GitHub Pages مع الإبقاء على ملفات المصدر. لكن كود Worker الجديد لم يُنشر؛ يستجيب العامل الحي حاليًا بإصدار أقدم. كما لم تُنشر قواعد Firestore/Storage، ولم تُجر اختبارات التكامل للصور أو EZRA أو التفاعلات. لذلك قد تظهر صفحة EZRA الجديدة على الموقع، لكن ميزاتها الخلفية الجديدة لا تُعد مفعّلة حتى استكمال نشر Worker والقواعد والتحقق. لم يُغيّر هذا العمل كلمة مرور Google أو يُنشئ كلمة مرور EZRA نيابةً عن المالك.

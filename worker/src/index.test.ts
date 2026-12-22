@@ -2,6 +2,12 @@ import { describe, expect, it } from 'vitest';
 import worker, { type Env } from './index';
 
 const origin = 'https://p666z.github.io';
+const testKv = {
+  get: async () => null,
+  getWithMetadata: async () => ({ value: null, metadata: null }),
+  put: async () => {},
+  delete: async () => {},
+};
 const configured: Env = {
   FIREBASE_API_KEY: 'example-web-client-key',
   FIREBASE_AUTH_DOMAIN: 'bandido-cfaea.firebaseapp.com',
@@ -9,8 +15,17 @@ const configured: Env = {
   FIREBASE_STORAGE_BUCKET: 'bandido-cfaea.firebasestorage.app',
   FIREBASE_MESSAGING_SENDER_ID: 'example-sender-id',
   FIREBASE_APP_ID: 'example-web-app-id',
+  FIREBASE_SERVICE_ACCOUNT_JSON: '',
+  BANDIDO_IMAGES: testKv,
   SITE_ORIGIN: origin,
 };
+
+async function serviceAccountJson() {
+  const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']);
+  const der = new Uint8Array(await crypto.subtle.exportKey('pkcs8', pair.privateKey));
+  const privateKey = `-----BEGIN PRIVATE KEY-----\n${btoa(String.fromCharCode(...der))}\n-----END PRIVATE KEY-----`;
+  return JSON.stringify({ client_email: 'worker@bandido-cfaea.iam.gserviceaccount.com', private_key: privateKey, project_id: 'bandido-cfaea' });
+}
 
 describe('Cloudflare Worker API', () => {
   it('returns web config only to the configured browser origin', async () => {
@@ -45,5 +60,69 @@ describe('Cloudflare Worker API', () => {
     }), configured);
     expect(validButUnconfigured.status).toBe(503);
     expect(await validButUnconfigured.json()).toEqual({ error: 'image_provider_not_configured', message: 'مزود إنشاء الصور غير مهيأ على Worker.' });
+  });
+
+  it('serves binary images from KV with stored media type', async () => {
+    const binary = Uint8Array.from([0xff, 0xd8, 0xff, 0x00]).buffer;
+    const env = { ...configured, BANDIDO_IMAGES: {
+      ...testKv,
+      getWithMetadata: async () => ({ value: binary, metadata: { contentType: 'image/jpeg' } }),
+    } };
+    const response = await worker.fetch(new Request('https://worker.test/images?key=posts/post_1/image_1', { headers: { Origin: origin } }), env);
+    expect(response.status).toBe(200);
+    expect(response.headers.get('content-type')).toBe('image/jpeg');
+    expect(Array.from(new Uint8Array(await response.arrayBuffer()))).toEqual([0xff, 0xd8, 0xff, 0x00]);
+  });
+
+  it('requires an admin bearer token for image writes', async () => {
+    const response = await worker.fetch(new Request('https://worker.test/images?postId=post_1', {
+      method: 'POST', headers: { Origin: origin, 'content-type': 'image/jpeg' }, body: new Uint8Array([0xff, 0xd8, 0xff]),
+    }), configured);
+    expect(response.status).toBe(401);
+  });
+
+  it('does not expose admin setup when the service-account backend is missing', async () => {
+    const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+      method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'a long master password' }),
+    }), configured);
+    expect(response.status).toBe(503);
+    expect(await response.json()).toEqual({ error: 'admin_backend_not_configured' });
+  });
+
+  it('fixes the administrator username to ezra', async () => {
+    const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+      method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'someone-else', password: 'a long master password' }),
+    }), configured);
+    expect(response.status).toBe(401);
+    expect(await response.json()).toEqual({ error: 'invalid_credentials' });
+  });
+
+  it('stores the first EZRA password as a salted hash and issues the initial session', async () => {
+    const savedFetch = globalThis.fetch;
+    let created: { fields?: Record<string, { stringValue?: string }> } | undefined;
+    globalThis.fetch = async (input, init) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'test-service-token' });
+      if (url.hostname === 'firestore.googleapis.com' && url.pathname.endsWith('/documents/settings/admin')) return new Response(null, { status: 404 });
+      if (url.hostname === 'firestore.googleapis.com' && url.pathname.endsWith('/documents/settings') && url.searchParams.get('documentId') === 'admin' && init?.method === 'POST') {
+        created = JSON.parse(String(init.body)) as typeof created;
+        return Response.json({ name: 'settings/admin' });
+      }
+      if (url.hostname === 'identitytoolkit.googleapis.com') return Response.json({ idToken: 'test-firebase-id-token', refreshToken: 'test-refresh', expiresIn: '3600' });
+      throw new Error(`Unexpected mocked request: ${url.origin}${url.pathname}`);
+    };
+    try {
+      const password = 'FirstMasterPass!2026';
+      const env = { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: await serviceAccountJson() };
+      const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+        method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password }),
+      }), env);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ idToken: 'test-firebase-id-token', firstLogin: true });
+      expect(created?.fields?.username?.stringValue).toBe('ezra');
+      expect(created?.fields?.passwordHash?.stringValue).toBeTruthy();
+      expect(created?.fields?.passwordHash?.stringValue).not.toBe(password);
+      expect(created?.fields?.salt?.stringValue).toBeTruthy();
+    } finally { globalThis.fetch = savedFetch; }
   });
 });

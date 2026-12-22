@@ -16,8 +16,7 @@ service firebase.storage {
 
     match /posts/{postId}/{fileName} {
       allow read: if admin() || firestore.get(/databases/(default)/documents/posts/$(postId)).data.status == 'published';
-      allow create, update: if admin() && (validImage() || validVideo());
-      allow delete: if admin();
+      allow create, update, delete: if false;
     }
     match /generated/{uid}/{fileName} {
       allow read: if admin() || (signedIn() && request.auth.uid == uid);

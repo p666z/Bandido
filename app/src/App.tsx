@@ -6,10 +6,9 @@ import {
   type Firestore,
 } from 'firebase/firestore';
 import {
-  getIdTokenResult, onAuthStateChanged, signInAnonymously,
-  signInWithEmailAndPassword, signOut, type Auth, type User,
+  getIdToken, getIdTokenResult, onAuthStateChanged, signInAnonymously,
+  signInWithCustomToken, signOut, type Auth, type User,
 } from 'firebase/auth';
-import { deleteObject, getDownloadURL, ref, uploadBytes, type FirebaseStorage } from 'firebase/storage';
 import {
   ArrowLeft, Heart, ImagePlus, Instagram, Menu, ShieldCheck, X, LogOut,
   Upload, Trash2, RotateCcw, Sparkles, Pencil, Check,
@@ -58,16 +57,6 @@ function postImages(posts: Post[]): GalleryImage[] {
     date: formatDate(post.publishedAt),
   })));
 }
-async function deleteLikesForPost(db: Firestore, postId: string) {
-  while (true) {
-    const snapshot = await getDocs(query(collection(db, 'likes', postId, 'users'), limit(450)));
-    if (snapshot.empty) return;
-    const batch = writeBatch(db);
-    snapshot.docs.forEach((entry) => batch.delete(entry.ref));
-    await batch.commit();
-  }
-}
-
 async function logAdmin(db: Firestore, uid: string, action: string, postId?: string) {
   try {
     await addDoc(collection(db, 'admin_activity'), {
@@ -120,7 +109,7 @@ function App() {
     return () => { active = false; stopPosts(); stopSettings(); };
   }, []);
   useEffect(() => {
-    if (runtime && location.pathname !== '/admin' && !runtime.auth.currentUser) {
+    if (runtime && location.pathname !== '/EZRA' && !runtime.auth.currentUser) {
       void signInAnonymously(runtime.auth).catch(() => {});
     }
   }, [runtime, location.pathname]);
@@ -219,7 +208,6 @@ function App() {
       <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
       <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
       <Route path="/EZRA" element={<AdminGate/>}/>
-      <Route path="/admin" element={<AdminGate/>}/>
       <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
     </Routes>
   </div>;
@@ -253,19 +241,29 @@ function PostMosaicTile({ posts, slot }: { posts: Post[]; slot: number }) {
 
 function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
   const [liked, setLiked] = useState(false);
+  const [likes, setLikes] = useState(0);
+  const [views, setViews] = useState(0);
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!enabled || post.status === 'fallback') return;
     let stopAuth = () => {};
     let stopLike = () => {};
+    let stopCounts = () => {};
     getFirebaseRuntime().then(({ auth, db }) => {
+      stopCounts = onSnapshot(doc(db, 'post_interactions', post.id), (snapshot) => {
+        setLikes(Number(snapshot.data()?.likes || 0));
+        setViews(Number(snapshot.data()?.views || 0));
+      }, () => { setLikes(0); setViews(0); });
       stopAuth = onAuthStateChanged(auth, (user) => {
         stopLike();
         if (!user) { setLiked(false); return; }
         stopLike = onSnapshot(doc(db, 'likes', post.id, 'users', user.uid), (snapshot) => setLiked(snapshot.exists()), () => setLiked(false));
+        void getIdToken(user).then((token) => fetch(`${getWorkerUrl()}/interactions/views/${encodeURIComponent(post.id)}`, {
+          method: 'POST', headers: { Authorization: `Bearer ${token}` },
+        })).catch(() => {});
       });
     }).catch(() => setLiked(false));
-    return () => { stopAuth(); stopLike(); };
+    return () => { stopAuth(); stopLike(); stopCounts(); };
   }, [post.id, enabled]);
   const toggleLike = async () => {
     if (!enabled || post.status === 'fallback' || busy) return;
@@ -273,17 +271,16 @@ function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
     try {
       const { auth, db } = await getFirebaseRuntime();
       const user = auth.currentUser ?? (await signInAnonymously(auth)).user;
-      const likeRef = doc(db, 'likes', post.id, 'users', user.uid);
-      const exists = await getDoc(likeRef);
-      if (exists.exists()) { await deleteDoc(likeRef); setLiked(false); }
-      else { await setDoc(likeRef, { createdAt: serverTimestamp() }); setLiked(true); }
+      const token = await getIdToken(user);
+      const response = await fetch(`${getWorkerUrl()}/interactions/likes/${encodeURIComponent(post.id)}`, { method: 'POST', headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) throw new Error('تعذّر تحديث الإعجاب');
     } catch { /* Firebase rules and Auth protect this operation */ }
     finally { setBusy(false); }
   };
   return <article className="card">
     <div className="photo">{post.media?.length ? <ImageCarousel images={post.media}/> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
       <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3><p>{post.description || ''}</p>{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
-      <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<button aria-label={liked ? 'إزالة الإعجاب' : 'إعجاب'} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/></button><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
+      <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
     </div>
   </article>;
 }
@@ -298,7 +295,6 @@ function PostDetail({ posts, enabled }: { posts: Post[]; enabled: boolean }) {
 function AdminGate() {
   const [runtime, setRuntime] = useState<FirebaseRuntime | null>(null);
   const [admin, setAdmin] = useState<User | null>(null);
-  const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -313,7 +309,7 @@ function AdminGate() {
         if (!user) { setAdmin(null); setChecking(false); return; }
         try {
           const token = await getIdTokenResult(user, true);
-          if (token.claims.admin === true) setAdmin(user);
+          if (token.claims.admin === true && token.claims.username === 'ezra') setAdmin(user);
           else { setAdmin(null); await signOut(services.auth); setError('هذا الحساب لا يحمل صلاحية المدير.'); }
         } catch { setAdmin(null); setError('تعذر التحقق من صلاحيات الحساب.'); }
         finally { setChecking(false); }
@@ -326,21 +322,24 @@ function AdminGate() {
     if (!runtime) return;
     setBusy(true); setError('');
     try {
-      const credential = await signInWithEmailAndPassword(runtime.auth, email, password);
+      const response = await fetch(`${getWorkerUrl()}/admin/login`, {
+        method: 'POST', headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 'ezra', password }),
+      });
+      const result = await response.json() as { idToken?: string; error?: string; firstLogin?: boolean };
+      if (!response.ok || !result.idToken) throw new Error(result.error === 'admin_setup_conflict' ? 'اكتمل الإعداد الأولي؛ استخدم كلمة المرور التي حُفظت أولًا.' : result.error === 'admin_backend_not_configured' ? 'اعتماد Firebase الإداري لم يُضبط على Worker بعد.' : 'اسم المستخدم أو كلمة المرور غير صحيحين.');
+      const credential = await signInWithCustomToken(runtime.auth, result.idToken);
       const claims = await getIdTokenResult(credential.user, true);
-      if (claims.claims.admin !== true) {
-        await signOut(runtime.auth);
-        throw new Error('هذا الحساب غير مخوّل كمدير.');
-      }
+      if (claims.claims.admin !== true || claims.claims.username !== 'ezra') { await signOut(runtime.auth); throw new Error('تعذر إثبات صلاحية EZRA.'); }
       setAdmin(credential.user);
     } catch (caught) { setError(caught instanceof Error ? caught.message : 'تعذر تسجيل الدخول.'); }
     finally { setBusy(false); }
   };
-  if (admin && runtime) return <AdminPanel db={runtime.db} auth={runtime.auth} storage={runtime.storage} user={admin} onSignOut={() => signOut(runtime.auth)}/>;
-  return <main className="page admin-login"><ShieldCheck/><span className="eyebrow">مساحة الإدارة المحمية</span><h1>تسجيل المدير</h1><p>تتحقق الواجهة من Firebase custom claim ‏<code>admin: true</code>، وتفرض قواعد Firestore وStorage الصلاحية من جهة الخادم.</p>{checking && <p>جارٍ التحقق من الجلسة…</p>}{!getWorkerUrl() && <p className="alert">Worker Cloudflare لم يُربط بعد. يلزم نشره وضبط إعداد Firebase.</p>}<form onSubmit={login}><label>البريد الإلكتروني<input type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required/></label><label>كلمة المرور<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required/></label><button className="cta" disabled={busy || !runtime || checking}>{busy ? 'جارٍ التحقق…' : 'تسجيل الدخول'}</button></form>{error && <p role="alert" className="alert">تعذر التحقق من الحساب أو الاتصال. راجع Firebase وإعداد المدير.</p>}</main>;
+  if (admin && runtime) return <AdminPanel db={runtime.db} workerUrl={getWorkerUrl() || ''} user={admin} onSignOut={() => signOut(runtime.auth)}/>;
+  return <main className="page admin-login"><ShieldCheck/><span className="eyebrow">مساحة الإدارة المحمية</span><h1>دخول EZRA</h1><p>اسم المستخدم ثابت: <code>ezra</code>. عند أول تسجيل دخول تُحفظ كلمة المرور التي تختارها ككلمة المرور الأساسية. استخدم كلمة مرور لا تقل عن 12 محرفًا.</p>{checking && <p>جارٍ التحقق من الجلسة…</p>}{!getWorkerUrl() && <p className="alert">Worker Cloudflare غير مضبوط.</p>}<form onSubmit={login}><label>اسم المستخدم<input value="ezra" readOnly aria-readonly="true"/></label><label>كلمة المرور الرئيسية<input type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} minLength={12} required/></label><button className="cta" disabled={busy || !runtime || checking}>{busy ? 'جارٍ التحقق…' : 'دخول EZRA'}</button></form>{error && <p role="alert" className="alert">{error}</p>}</main>;
 }
 
-function AdminPanel({ db, auth, storage, user, onSignOut }: { db: Firestore; auth: Auth; storage: FirebaseStorage; user: User; onSignOut: () => Promise<void> }) {
+function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerUrl: string; user: User; onSignOut: () => Promise<void> }) {
   const [items, setItems] = useState<Post[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
   const [title, setTitle] = useState('');
@@ -441,21 +440,26 @@ function AdminPanel({ db, auth, storage, user, onSignOut }: { db: Firestore; aut
     try {
       for (const file of Array.from(files)) {
         if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.');
-        const safeName = file.name.replace(/[^\w.-]/g, '_');
-        const objectPath = `posts/${post.id}/${crypto.randomUUID()}-${safeName}`;
-        const result = await uploadBytes(ref(storage, objectPath), file, { contentType: file.type });
-        created.push({ url: await getDownloadURL(result.ref), alt: file.name, path: objectPath });
+        const token = await getIdToken(user);
+        const response = await fetch(`${workerUrl}/images?postId=${encodeURIComponent(post.id)}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'content-type': file.type }, body: file });
+        const result = await response.json() as { key?: string; url?: string; error?: string };
+        if (!response.ok || !result.key || !result.url) throw new Error(result.error || 'تعذر رفع الصورة إلى KV.');
+        created.push({ url: result.url, alt: file.name, path: result.key });
       }
       await updateDoc(doc(db, 'posts', post.id), { media: arrayUnion(...created), updatedAt: new Date().toISOString() });
       await logAdmin(db, user.uid, 'upload-media', post.id);
       setMessage(`تم رفع ${created.length} صورة.`);
-    } catch (caught) { setMessage(caught instanceof Error ? caught.message : 'تعذر الرفع. تحقق من خطة Firebase Storage وقواعده.'); }
+    } catch (caught) { setMessage(caught instanceof Error ? caught.message : 'تعذر الرفع إلى Cloudflare KV.'); }
     finally { setBusy(false); }
   };
   const removeMedia = async (post: Post, image: GalleryImage) => {
     if (!window.confirm('إزالة هذه الصورة من المنشور؟')) return;
     try {
-      if (image.path) await deleteObject(ref(storage, image.path));
+      if (image.path?.startsWith(`posts/${post.id}/`)) {
+        const token = await getIdToken(user);
+        const response = await fetch(`${workerUrl}/images?key=${encodeURIComponent(image.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok) throw new Error('تعذر حذف الصورة من KV.');
+      }
       await updateDoc(doc(db, 'posts', post.id), { media: arrayRemove(image), updatedAt: new Date().toISOString() });
       await logAdmin(db, user.uid, 'remove-media', post.id);
       setMessage('أزيلت الصورة.');
@@ -465,12 +469,11 @@ function AdminPanel({ db, auth, storage, user, onSignOut }: { db: Firestore; aut
     if (!window.confirm(`حذف «${post.title}» نهائيًا؟ لا يمكن التراجع.`)) return;
     setBusy(true);
     try {
-      for (const image of post.media || []) {
-        if (!image.path) continue;
-        try { await deleteObject(ref(storage, image.path)); }
-        catch (error) { if (!(error && typeof error === 'object' && 'code' in error && error.code === 'storage/object-not-found')) throw error; }
+      for (const image of post.media || []) if (image.path?.startsWith(`posts/${post.id}/`)) {
+        const token = await getIdToken(user);
+        const response = await fetch(`${workerUrl}/images?key=${encodeURIComponent(image.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok && response.status !== 404) throw new Error('تعذر حذف الصورة من KV.');
       }
-      await deleteLikesForPost(db, post.id);
       await deleteDoc(doc(db, 'posts', post.id));
       await logAdmin(db, user.uid, 'permanent-delete', post.id);
       setMessage('حُذف المنشور ووسائطه نهائيًا.');

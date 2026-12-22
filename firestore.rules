@@ -24,8 +24,11 @@ service cloud.firestore {
       allow delete: if admin();
     }
     match /settings/{settingId} {
-      allow read: if settingId == 'public' || admin();
-      allow write: if admin() && (settingId != 'public' || request.resource.data.globalTheme in ['signature', 'minimal', 'heritage']);
+      allow read: if settingId == 'public' || (settingId != 'admin' && admin());
+      allow write: if settingId != 'admin' && admin() && (settingId != 'public' || request.resource.data.globalTheme in ['signature', 'minimal', 'heritage']);
+    }
+    match /settings/admin {
+      allow read, write: if false;
     }
     match /media/{mediaId} {
       allow read: if resource.data.visibility == 'public' || admin();
@@ -33,11 +36,13 @@ service cloud.firestore {
     }
     match /likes/{postId}/users/{uid} {
       allow read: if admin() || (signedIn() && request.auth.uid == uid);
-      allow create: if signedIn() && request.auth.uid == uid && publishedPost(postId)
-        && request.resource.data.keys().hasOnly(['createdAt'])
-        && request.resource.data.createdAt == request.time;
-      allow delete: if admin() || (signedIn() && request.auth.uid == uid);
-      allow update: if false;
+      allow create, update, delete: if false;
+    }
+    match /views/{postId}/users/{uid} { allow read, write: if false; }
+    match /post_interactions/{postId} {
+      allow get: if admin() || publishedPost(postId);
+      allow list: if false;
+      allow create, update, delete: if false;
     }
     match /analytics/{docId} { allow read, write: if admin(); }
     match /admin_activity/{docId} { allow read, write: if admin(); }
