@@ -95,7 +95,45 @@ describe('Cloudflare Worker API', () => {
       method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
     }), env);
     expect(response.status).toBe(503);
-    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'read_admin_record' });
+    expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'google_token_exchange', diagnosticCode: 'unexpected_error' });
+  });
+
+  it('reports a safe Google OAuth status and never contacts Firestore after rejection', async () => {
+    const savedFetch = globalThis.fetch;
+    let firestoreCalls = 0;
+    globalThis.fetch = async (input) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === 'oauth2.googleapis.com') return new Response(null, { status: 400 });
+      if (url.hostname === 'firestore.googleapis.com') firestoreCalls++;
+      throw new Error('Unexpected mocked request');
+    };
+    try {
+      const env = { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: await serviceAccountJson() };
+      const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+        method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
+      }), env);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'google_token_exchange', diagnosticCode: 'google_oauth_http_400' });
+      expect(firestoreCalls).toBe(0);
+    } finally { globalThis.fetch = savedFetch; }
+  });
+
+  it('labels a Firestore transport failure separately without exposing the underlying message', async () => {
+    const savedFetch = globalThis.fetch;
+    globalThis.fetch = async (input) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === 'oauth2.googleapis.com') return Response.json({ access_token: 'test-service-token' });
+      if (url.hostname === 'firestore.googleapis.com') throw new TypeError('fetch failed with sensitive transport details');
+      throw new Error('Unexpected mocked request');
+    };
+    try {
+      const env = { ...configured, FIREBASE_SERVICE_ACCOUNT_JSON: await serviceAccountJson() };
+      const response = await worker.fetch(new Request('https://worker.test/admin/login', {
+        method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'MockOnlyPass!2026' }),
+      }), env);
+      expect(response.status).toBe(503);
+      expect(await response.json()).toEqual({ error: 'admin_auth_unavailable', diagnostic: 'firestore_read', diagnosticCode: 'unexpected_error' });
+    } finally { globalThis.fetch = savedFetch; }
   });
 
   it('fixes the administrator username to ezra', async () => {

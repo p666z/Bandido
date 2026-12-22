@@ -68,14 +68,16 @@ async function serviceAccessToken(env: Env) {
     method: 'POST', headers: { 'content-type': 'application/x-www-form-urlencoded' },
     body: new URLSearchParams({ grant_type: 'urn:ietf:params:oauth:grant-type:jwt-bearer', assertion }),
   });
-  if (!response.ok) throw new Error('google_token_exchange_failed');
+  if (!response.ok) throw new Error(`google_oauth_http_${response.status}`);
   const data = await response.json() as { access_token?: string };
-  if (!data.access_token) throw new Error('google_token_missing');
+  if (!data.access_token) throw new Error('google_oauth_access_token_missing');
   return data.access_token;
 }
 
-async function firestore(env: Env, path: string, init: RequestInit = {}) {
+async function firestore(env: Env, path: string, init: RequestInit = {}, onStage?: (stage: string) => void) {
+  onStage?.('google_token_exchange');
   const accessToken = await serviceAccessToken(env);
+  onStage?.('firestore_read');
   const response = await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents/${path}`, {
     ...init, headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json', ...(init.headers || {}) },
   });
@@ -207,9 +209,9 @@ export default {
       try { input = await request.json() as typeof input; } catch { return json({ error: 'invalid_json' }, 400, allowedOrigin); }
       if (input.username !== 'ezra' || typeof input.password !== 'string' || input.password.length < 12 || input.password.length > 256) return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
       if (!env.FIREBASE_SERVICE_ACCOUNT_JSON) return json({ error: 'admin_backend_not_configured' }, 503, allowedOrigin);
-      let diagnostic = 'read_admin_record';
+      let diagnostic = 'google_token_exchange';
       try {
-        const existing = await firestore(env, 'settings/admin');
+        const existing = await firestore(env, 'settings/admin', {}, (stage) => { diagnostic = stage; });
         if (existing.status === 404) {
           diagnostic = 'password_hash';
           const salt = crypto.getRandomValues(new Uint8Array(16));
@@ -234,7 +236,11 @@ export default {
         if (diff !== 0) return json({ error: 'invalid_credentials' }, 401, allowedOrigin);
         diagnostic = 'sign_custom_token';
         return json({ customToken: await issueFirebaseCustomToken(env) }, 200, allowedOrigin);
-      } catch { return json({ error: 'admin_auth_unavailable', diagnostic }, 503, allowedOrigin); }
+      } catch (caught) {
+        const rawCode = caught instanceof Error ? caught.message : '';
+        const diagnosticCode = /^[a-z][a-z0-9_-]{0,79}$/.test(rawCode) ? rawCode : 'unexpected_error';
+        return json({ error: 'admin_auth_unavailable', diagnostic, diagnosticCode }, 503, allowedOrigin);
+      }
     }
 
     if (url.pathname === '/images' && request.method === 'GET') {

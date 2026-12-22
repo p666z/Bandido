@@ -330,7 +330,7 @@ function AdminGate() {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify({ username: 'ezra', password }),
       });
-      const result = await response.json() as { customToken?: string; error?: string; diagnostic?: string; firstLogin?: boolean };
+      const result = await response.json() as { customToken?: string; error?: string; diagnostic?: string; diagnosticCode?: string; firstLogin?: boolean };
       if (!response.ok || !result.customToken) {
         const messages: Record<string, string> = {
           invalid_credentials: 'بيانات الدخول غير مطابقة. تأكد من إدخال كلمة المرور التي اخترتها أول مرة، مع لغة لوحة المفاتيح والمسافات، من دون إرسالها هنا.',
@@ -341,14 +341,16 @@ function AdminGate() {
           origin_not_allowed: 'عنوان الموقع غير مسموح به في إعداد Worker؛ تحقق من إعداد SITE_ORIGIN.',
         };
         const diagnostics: Record<string, string> = {
-          read_admin_record: 'قراءة سجل المدير أو مصادقة خدمة Google',
+          google_token_exchange: 'توقيع حساب الخدمة وتبادل رمز Google',
+          firestore_read: 'إرسال طلب قراءة سجل المدير إلى Firestore',
           password_hash: 'حساب تحقق كلمة المرور داخل Worker',
           create_admin_record: 'حفظ سجل المدير الأولي في Firestore',
           sign_custom_token: 'توقيع رمز جلسة Firebase',
         };
         const message = messages[result.error || ''] || `تعذر إكمال طلب تسجيل الدخول (HTTP ${response.status}).`;
         const diagnostic = diagnostics[result.diagnostic || ''];
-        throw new Error(result.error === 'admin_auth_unavailable' && diagnostic ? `${message} المرحلة المتعثرة: ${diagnostic}.` : message);
+        const diagnosticCode = result.diagnosticCode ? ` رمز التشخيص: ${result.diagnosticCode}.` : '';
+        throw new Error(result.error === 'admin_auth_unavailable' && diagnostic ? `${message} المرحلة المتعثرة: ${diagnostic}.${diagnosticCode}` : message);
       }
       let credential;
       try { credential = await signInWithCustomToken(runtime.auth, result.customToken); }
