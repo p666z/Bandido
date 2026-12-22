@@ -570,13 +570,14 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   };
   const uploadGalleryImages = async (slot: number, files: FileList | null) => {
     if (!files?.length) return;
+    const selectedFiles = Array.from(files);
     setBusy(true); setMessage('');
-    const selected = Array.from(files).map((file, index) => ({ path: `pending-${slot}-${Date.now()}-${index}`, url: URL.createObjectURL(file), alt: file.name }));
+    const selected = selectedFiles.map((file, index) => ({ path: `pending-${slot}-${Date.now()}-${index}`, url: URL.createObjectURL(file), alt: file.name }));
     setPendingMosaicImages((old) => old.map((images, index) => index === slot ? selected : images));
     const created: GalleryImage[] = [];
     try {
       const token = await getIdToken(user);
-      for (const file of Array.from(files)) {
+      for (const file of selectedFiles) {
         if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.');
         const response = await fetch(`${workerUrl}/gallery?slot=${slot}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'content-type': file.type, 'x-file-name': encodeURIComponent(file.name) }, body: file });
         const result = await response.json() as { path?: string; url?: string; alt?: string; error?: string };
