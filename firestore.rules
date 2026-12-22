@@ -16,10 +16,37 @@ service cloud.firestore {
       && request.resource.data.title.size() <= 180
       && request.resource.data.status in ['draft', 'published', 'trash'];
     }
+    function seasonalThemeIds() {
+      return [
+        'new-year', 'winter', 'christmas', 'valentines', 'spring', 'nowruz',
+        'ramadan', 'eid-fitr', 'eid-adha', 'summer', 'graduation', 'school',
+        'autumn', 'halloween', 'iraqi-national'
+      ];
+    }
+    function allThemeIds() {
+      return [
+        'signature', 'minimal', 'heritage', 'new-year', 'winter', 'christmas',
+        'valentines', 'spring', 'nowruz', 'ramadan', 'eid-fitr', 'eid-adha',
+        'summer', 'graduation', 'school', 'autumn', 'halloween', 'iraqi-national'
+      ];
+    }
+    function validThemeControl() {
+      return request.resource.data.themeControl is map
+        && request.resource.data.themeControl.keys().hasOnly(['officialTheme', 'mode', 'schedules', 'updatedAt'])
+        && request.resource.data.themeControl.officialTheme in seasonalThemeIds()
+        && request.resource.data.themeControl.mode in ['auto', 'manual']
+        && request.resource.data.themeControl.schedules is list
+        && request.resource.data.themeControl.schedules.size() <= 50;
+    }
     function validPublicSettings() {
-      return request.resource.data.keys().hasOnly(['globalTheme', 'mosaicSlots', 'galleries', 'officialTheme', 'themeControl', 'updatedAt', 'updatedBy'])
+      return request.resource.data.keys().hasOnly(['globalTheme', 'mosaicSlots', 'galleries', 'officialTheme', 'themeControl', 'themeUpdatedAt', 'updatedAt', 'updatedBy'])
         && (!request.resource.data.keys().hasAny(['globalTheme'])
-          || request.resource.data.globalTheme in ['signature', 'minimal', 'heritage'])
+          || request.resource.data.globalTheme in allThemeIds())
+        && (!request.resource.data.keys().hasAny(['officialTheme'])
+          || request.resource.data.officialTheme in seasonalThemeIds())
+        && (!request.resource.data.keys().hasAny(['themeControl']) || validThemeControl())
+        && (!request.resource.data.keys().hasAny(['themeUpdatedAt'])
+          || request.resource.data.themeUpdatedAt is string)
         && (!request.resource.data.keys().hasAny(['mosaicSlots'])
           || request.resource.data.mosaicSlots is list
           && request.resource.data.mosaicSlots.size() == 4
