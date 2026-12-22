@@ -177,12 +177,12 @@ function App() {
           <section className="reveal home-post-feed" aria-label="المنشورات">
             <div className="home-feed-heading"><h2 className="section-label">المنشورات</h2><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div>
             <p className="feed-note">المتاح من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p>
-            {visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && post.status !== 'fallback'}/>) }
+            <div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && post.status !== 'fallback'}/>)}</div>
           </section>
           <p className="sr-only" role="status">{connection}</p>
         </main><Footer/>
       </>}/>
-      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={postImages(visiblePosts)}/></div>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && post.status !== 'fallback'}/>)}</main>}/>
+      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={postImages(visiblePosts)}/></div><div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && post.status !== 'fallback'}/>)}</div></main>}/>
       <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
       <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts} slots={mosaicSlots} galleryImages={mosaicImages}/></section></main>}/>
       <Route path="/EZRA" element={<AdminGate/>}/>
