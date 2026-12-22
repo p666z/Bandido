@@ -173,7 +173,11 @@ function App() {
         setThemeSchedules(schedules);
         const scheduledTheme = activeScheduledTheme(schedules) || (control && typeof control.officialTheme === 'string' && seasonalById[control.officialTheme] ? control.officialTheme : undefined);
         const resolvedOfficial = (control?.mode !== 'manual') ? (scheduledTheme || automaticSeasonalTheme()) : (scheduledTheme || officialTheme);
-        if (resolvedOfficial && resolvedOfficial !== officialTheme) setOfficialTheme(resolvedOfficial);
+        if (resolvedOfficial) {
+          if (resolvedOfficial !== officialTheme) setOfficialTheme(resolvedOfficial);
+          setTheme(resolvedOfficial);
+          localStorage.setItem('bandido-theme', resolvedOfficial);
+        }
         if (typeof selected === 'string' && (themes.some(([id]) => id === selected) || selected === officialTheme || seasonalById[selected])) {
           const shouldApply = previousGlobalTheme.current === null || previousGlobalTheme.current !== selected;
           previousGlobalTheme.current = selected;
@@ -192,7 +196,7 @@ function App() {
   }, []);
   useEffect(() => {
     if (!autoThemeMode) return;
-    const refresh = () => { const active = activeScheduledTheme(themeSchedules); if (active && active !== officialTheme) setOfficialTheme(active); };
+    const refresh = () => { const active = activeScheduledTheme(themeSchedules); if (active && active !== officialTheme) { setOfficialTheme(active); setTheme(active); localStorage.setItem('bandido-theme', active); } };
     refresh(); const timer = window.setInterval(refresh, 60_000); return () => window.clearInterval(timer);
   }, [autoThemeMode, themeSchedules, officialTheme]);
   useEffect(() => {
