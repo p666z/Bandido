@@ -310,7 +310,11 @@ function AdminGate() {
         try {
           const token = await getIdTokenResult(user, true);
           if (token.claims.admin === true && token.claims.username === 'ezra') setAdmin(user);
-          else { setAdmin(null); await signOut(services.auth); setError('هذا الحساب لا يحمل صلاحية المدير.'); }
+          else {
+            setAdmin(null);
+            await signOut(services.auth);
+            if (!user.isAnonymous) setError('هذا الحساب لا يحمل صلاحية المدير.');
+          }
         } catch { setAdmin(null); setError('تعذر التحقق من صلاحيات الحساب.'); }
         finally { setChecking(false); }
       });
