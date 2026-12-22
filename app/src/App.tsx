@@ -230,7 +230,7 @@ function PostMosaicTile({ posts, slot, category, customImages }: { posts: Post[]
   </Link>;
 }
 
-function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
+function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boolean; compact?: boolean }) {
   const [liked, setLiked] = useState(false);
   const [likes, setLikes] = useState(0);
   const [views, setViews] = useState(0);
@@ -287,7 +287,7 @@ function PostCard({ post, enabled }: { post: Post; enabled: boolean }) {
     }
     finally { setBusy(false); }
   };
-  return <article className="card">
+  return <article className={`card${compact ? ' post-detail-card' : ''}`}>
     <div className="photo post-photo">{post.media?.length ? <div className="post-media-grid">{post.media.map((image, index) => <a key={`${image.url}-${index}`} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.alt} loading={index < 4 ? 'eager' : 'lazy'}/></a>)}</div> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
       <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3><p>{post.description || ''}</p>{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
       <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className="heart-particle" aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}>♡</span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
@@ -299,7 +299,7 @@ function PostDetail({ posts, enabled }: { posts: Post[]; enabled: boolean }) {
   const { postId } = useParams();
   const post = posts.find((item) => item.id === postId) || (postId === verifiedPost.id ? verifiedPost : null);
   if (!post) return <main className="page"><h1>المنشور غير متاح</h1><Link to="/posts">رجوع للمنشورات</Link></main>;
-  return <main className="page"><span className="eyebrow">تفاصيل المنشور</span><PostCard post={post} enabled={enabled && post.status !== 'fallback'}/><Link to="/posts">رجوع للمنشورات</Link></main>;
+  return <main className="page post-detail-page"><span className="eyebrow">تفاصيل المنشور</span><PostCard post={post} enabled={enabled && post.status !== 'fallback'} compact/><Link to="/posts">رجوع للمنشورات</Link></main>;
 }
 
 function AdminGate() {

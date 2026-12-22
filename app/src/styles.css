@@ -325,5 +325,11 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .like-wrap{position:relative;display:inline-flex;align-items:center}
 .heart-particle{position:absolute;z-index:4;bottom:18px;pointer-events:none;color:var(--red);font-weight:800;line-height:1;animation:heart-float 1.35s cubic-bezier(.2,.7,.3,1) forwards;opacity:0;text-shadow:0 2px 8px #000b}
 @keyframes heart-float{0%{transform:translate3d(0,0,0) scale(.65) rotate(-12deg);opacity:0}14%{opacity:1}100%{transform:translate3d(0,-96px,0) scale(1.1) rotate(18deg);opacity:0}}
-@media(max-width:900px){.post-feed-grid{gap:12px}.post-media-grid{gap:6px}.post-photo{padding:8px}}
-@media(max-width:680px){.post-feed-grid{grid-template-columns:1fr;gap:18px}}
+.post-detail-page>.post-detail-card{width:min(620px,100%);margin:18px auto 16px}
+.post-detail-card .post-photo{padding:12px}
+.post-detail-card .post-media-grid{max-width:320px;margin-inline:auto}
+.post-detail-card .card-body{padding:14px 16px 16px}
+.post-detail-card .card-body h3{font-size:18px;margin:3px 0}
+.post-detail-card .card-body p,.post-detail-card blockquote{font-size:13px}
+.post-detail-page>.post-detail-card+.link-back{display:inline-block}
+@media(max-width:900px){.post-feed-grid{gap:10px}.post-media-grid{gap:6px}.post-photo{padding:8px}.post-feed-grid>.card .card-body{padding:12px 10px 13px}.post-feed-grid>.card .card-body h3{font-size:16px}.post-feed-grid>.card .card-body p,.post-feed-grid>.card blockquote{font-size:12px}}
