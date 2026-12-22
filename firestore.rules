@@ -40,7 +40,11 @@ service cloud.firestore {
     }
     match /views/{postId}/users/{uid} { allow read, write: if false; }
     match /post_interactions/{postId} {
-      allow get: if admin() || publishedPost(postId);
+      allow get: if admin() || publishedPost(postId) || postId in [
+        'DhGFYfgFXbJ', 'DhEEGgxhCpl', 'DhEEOjahtME', 'DhEEQgJBFqu', 'DhED5dbhCEU',
+        'DhED_GohdtQ', 'DhEEDFehT9K', 'DhEGBCzh8Ry', 'DhEGINaBwXh', 'DhEDeHABxBE',
+        'DhEF4gbBg6R', 'DhEF8LXhc1Z', 'DhEF_ZxhptB'
+      ];
       allow list: if false;
       allow create, update, delete: if false;
     }

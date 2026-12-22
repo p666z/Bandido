@@ -165,6 +165,15 @@ async function verifyAdminIdToken(token: string, projectId: string) {
 function docPath(collection: string, id: string) { return `projects/${collection}/${id}`; }
 function firestorePath(collection: string, ...parts: string[]) { return `${collection}/${parts.map(encodeURIComponent).join('/')}`; }
 
+// These records are bundled from the verified public Instagram import. They do
+// not need a posts/{id} document for interactions, but remain allowlisted so
+// arbitrary IDs cannot create counters or likes.
+const STATIC_INSTAGRAM_POST_IDS = new Set([
+  'DhGFYfgFXbJ', 'DhEEGgxhCpl', 'DhEEOjahtME', 'DhEEQgJBFqu', 'DhED5dbhCEU',
+  'DhED_GohdtQ', 'DhEEDFehT9K', 'DhEGBCzh8Ry', 'DhEGINaBwXh', 'DhEDeHABxBE',
+  'DhEF4gbBg6R', 'DhEF8LXhc1Z', 'DhEF_ZxhptB',
+]);
+
 async function addInteraction(env: Env, kind: 'like' | 'view', postId: string, uid: string) {
   const bucket = kind === 'like' ? 'likes' : 'views';
   const userPath = `${bucket}/${encodeURIComponent(postId)}/users/${encodeURIComponent(uid)}`;
@@ -189,10 +198,14 @@ async function addInteraction(env: Env, kind: 'like' | 'view', postId: string, u
     return { liked: false, changed: true };
   }
   if (kind === 'like') {
+    if (STATIC_INSTAGRAM_POST_IDS.has(postId)) {
+      // Verified static Instagram records are published by the source import.
+    } else {
     const post = await firestore(env, `posts/${encodeURIComponent(postId)}`);
     if (!post.ok) return { error: 'post_not_found' };
     const p = await post.json() as { fields?: { status?: { stringValue?: string } } };
     if (p.fields?.status?.stringValue !== 'published') return { error: 'post_not_published' };
+    }
   }
   const accessToken = await serviceAccessToken(env);
   const begin = await fetch(`https://firestore.googleapis.com/v1/projects/${env.FIREBASE_PROJECT_ID}/databases/(default)/documents:beginTransaction`, { method: 'POST', headers: { authorization: `Bearer ${accessToken}`, 'content-type': 'application/json' }, body: JSON.stringify({ options: { readWrite: {} } }) });
