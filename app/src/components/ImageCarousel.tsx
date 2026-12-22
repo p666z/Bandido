@@ -156,6 +156,7 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
 
   useEffect(() => {
     if (!open) return;
+    stop();
     const onKey = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setOpen(false);
       if (event.key === 'ArrowLeft') navigateLightbox(1);
@@ -164,6 +165,10 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, [open, count]);
+  useEffect(() => {
+    if (open) { stop(); return; }
+    if (visibleRef.current) start();
+  }, [open]);
 
   if (!count) return null;
   const move = (delta: number) => {
@@ -235,13 +240,13 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
           data-index={imageIndex}
           onClick={() => {
             if (Date.now() < suppressClickUntilRef.current) return;
-            const card = cardRefs.current[imageIndex];
-            if (card?.dataset.center === 'true') { setIndex(imageIndex); setOpen(true); }
-            else {
-              let relative = ((imageIndex - Math.round(currentRef.current) + count / 2) % count + count) % count - count / 2;
-              if (count % 2 === 0 && Math.abs(relative) === count / 2) relative = count / 2;
-              move(relative);
-            }
+            if (!cardRefs.current[imageIndex]) return;
+            clearAuto();
+            currentRef.current = imageIndex;
+            targetRef.current = imageIndex;
+            setIndex(imageIndex);
+            stop();
+            setOpen(true);
           }}
           aria-label={`فتح الصورة ${imageIndex + 1} من ${count}`}
           aria-current={index === imageIndex ? 'true' : undefined}

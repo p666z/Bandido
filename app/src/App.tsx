@@ -10,8 +10,8 @@ import {
   signInWithCustomToken, signOut, type Auth, type User,
 } from 'firebase/auth';
 import {
-  ArrowLeft, Heart, ImagePlus, Instagram, Menu, ShieldCheck, X, LogOut,
-  Upload, Trash2, RotateCcw, Sparkles, Pencil, Check,
+  ArrowLeft, Heart, Instagram, Menu, ShieldCheck, X, LogOut,
+  Upload, Trash2, RotateCcw, Pencil, Check, ChevronDown, ChevronUp,
 } from 'lucide-react';
 import { getFirebaseRuntime, getWorkerUrl, type FirebaseRuntime } from './lib/firebase';
 import { ImageCarousel, type GalleryImage } from './components/ImageCarousel';
@@ -74,14 +74,7 @@ function App() {
   const [drawer, setDrawer] = useState(false);
   const [runtime, setRuntime] = useState<FirebaseRuntime | null>(null);
   const [connection, setConnection] = useState('جارٍ الاتصال بإعدادات الموقع…');
-  const [gallery, setGallery] = useState<GalleryImage[]>(() => {
-    try { return usableMedia(JSON.parse(localStorage.getItem('bandido-image-history') || '[]')); }
-    catch { return []; }
-  });
-  const [prompt, setPrompt] = useState('');
-  const [count, setCount] = useState(1);
-  const [generation, setGeneration] = useState('');
-  const [generating, setGenerating] = useState(false);
+  const [mosaicSlots, setMosaicSlots] = useState<string[]>(['واكس', 'شامبو', 'عناية رجالية', 'غير مصنف']);
 
   useEffect(() => {
     let stopPosts = () => {};
@@ -97,12 +90,16 @@ function App() {
         () => setConnection('تعذر تحميل المنشورات — راجع قواعد Firebase والفهرس.'),
       );
       stopSettings = onSnapshot(doc(services.db, 'settings', 'public'), (snapshot) => {
-        const selected = snapshot.data()?.globalTheme;
+        const settings = snapshot.data() || {};
+        const selected = settings.globalTheme;
         if (typeof selected === 'string' && themes.some(([id]) => id === selected)) {
           const shouldApply = previousGlobalTheme.current === null || previousGlobalTheme.current !== selected;
           previousGlobalTheme.current = selected;
           setGlobalTheme(selected);
           if (shouldApply) { setTheme(selected); localStorage.setItem('bandido-theme', selected); }
+        }
+        if (Array.isArray(settings.mosaicSlots) && settings.mosaicSlots.length === 4 && settings.mosaicSlots.every((value: unknown) => typeof value === 'string')) {
+          setMosaicSlots(settings.mosaicSlots as string[]);
         }
       }, () => setConnection('تعذر مزامنة إعدادات الثيم.'));
     }).catch(() => setConnection('الإعداد غير مربوط: أضف عنوان Cloudflare Worker بعد نشره.'));
@@ -113,10 +110,6 @@ function App() {
       void signInAnonymously(runtime.auth).catch(() => {});
     }
   }, [runtime, location.pathname]);
-  useEffect(() => {
-    try { localStorage.setItem('bandido-image-history', JSON.stringify(gallery.slice(0, 30))); }
-    catch { /* browser storage can be disabled or full */ }
-  }, [gallery]);
   useEffect(() => {
     const targets = document.querySelectorAll<HTMLElement>('.reveal');
     if (!('IntersectionObserver' in window)) { targets.forEach((item) => item.classList.add('is-visible')); return; }
@@ -145,29 +138,6 @@ function App() {
       return timestamp(right.publishedAt) - timestamp(left.publishedAt);
     });
 
-  const generate = async (event: FormEvent) => {
-    event.preventDefault();
-    setGenerating(true);
-    setGeneration('جارٍ إرسال الطلب إلى مزود الصور…');
-    try {
-      const base = getWorkerUrl();
-      if (!base) throw new Error('عنوان Worker غير مضبوط بعد.');
-      const response = await fetch(`${base}/generate-image`, {
-        method: 'POST', headers: { 'content-type': 'application/json' },
-        body: JSON.stringify({ prompt: prompt.trim(), count }),
-      });
-      const data = await response.json() as { images?: unknown; message?: string; error?: string };
-      if (!response.ok) throw new Error(data.message || (data.error === 'image_provider_not_configured' ? 'واجهة المعرض جاهزة، لكن مزود إنشاء الصور ومفتاحه غير مهيأين على Worker.' : 'تعذر تنفيذ الطلب.'));
-      if (!Array.isArray(data.images)) throw new Error('استجابة مزود الصور غير صالحة.');
-      const items = usableMedia(data.images);
-      if (!items.length) throw new Error('لم يرجع المزود روابط صور صالحة.');
-      setGallery((old) => [...items.map((item) => ({ ...item, prompt: item.prompt || prompt.trim() })), ...old].slice(0, 30));
-      setGeneration(`اكتمل إنشاء ${items.length} صورة.`);
-    } catch (error) {
-      setGeneration(error instanceof Error ? error.message : 'تعذر إنشاء الصورة.');
-    } finally { setGenerating(false); }
-  };
-
   return <div className={`app ${theme}`} dir="rtl">
     <header>
       <button className="icon" onClick={() => setDrawer(!drawer)} aria-label={drawer ? 'إغلاق القائمة' : 'فتح القائمة'}>{drawer ? <X/> : <Menu/>}</button>
@@ -195,7 +165,7 @@ function App() {
           <section className="reveal" aria-label="الروابط"><h2 className="section-label">الروابط</h2><div className="links">
             <a className="link-card" href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer"><span className="link-icon"><Instagram/></span><span className="link-text"><b>Instagram</b><small dir="ltr">@bandido_iraq2</small></span><ArrowLeft size={18}/></a>
           </div></section>
-          <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts}/></section>
+          <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts} slots={mosaicSlots}/></section>
           <section className="reveal home-post-feed" aria-label="المنشورات">
             <div className="home-feed-heading"><h2 className="section-label">المنشورات</h2><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div>
             <p className="feed-note">المتاح من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p>
@@ -206,34 +176,37 @@ function App() {
       </>}/>
       <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={postImages(visiblePosts)}/></div>{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && !!post.firebasePost}/>)}</main>}/>
       <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
-      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts}/></section><section className="image-generator" aria-labelledby="image-generator-title"><h2 id="image-generator-title">استوديو الصور</h2><p>إنشاء الصور وسجل نتائجه مستقلان عن صور المنشورات.</p><form className="generate-form" onSubmit={generate}><label htmlFor="prompt">وصف الصورة</label><textarea id="prompt" value={prompt} onChange={(event) => setPrompt(event.target.value)} required maxLength={2000} placeholder="اكتب وصف الصورة بالعربية أو الإنجليزية…"/><label htmlFor="image-count">عدد الصور</label><select id="image-count" value={count} onChange={(event) => setCount(Number(event.target.value))}>{Array.from({ length: 10 }, (_, index) => index + 1).map((value) => <option key={value} value={value}>{value}</option>)}</select><button className="cta" type="submit" disabled={generating}><Sparkles/> {generating ? 'جارٍ الإنشاء…' : 'إنشاء صور'}</button></form><p role="status" aria-live="polite">{generation}</p>{gallery.length > 0 ? <ImageCarousel images={gallery}/> : <div className="empty-gallery"><ImagePlus/><span>ستظهر نتائج الإنشاء هنا بعد تهيئة مزود التوليد.</span></div>}</section></main>}/>
+      <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts} slots={mosaicSlots}/></section></main>}/>
       <Route path="/EZRA" element={<AdminGate/>}/>
       <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
     </Routes>
   </div>;
 }
 
-function PostMosaic({ posts }: { posts: Post[] }) {
+function PostMosaic({ posts, slots }: { posts: Post[]; slots: string[] }) {
   if (!posts.length) return null;
   return <div className="post-mosaic" aria-label="معرض مختار للمنشورات">
-    {Array.from({ length: 4 }, (_, slot) => <PostMosaicTile key={slot} posts={posts} slot={slot}/>) }
+    {Array.from({ length: 4 }, (_, slot) => <PostMosaicTile key={slot} posts={posts} slot={slot} category={slots[slot]}/>) }
   </div>;
 }
 
-function PostMosaicTile({ posts, slot }: { posts: Post[]; slot: number }) {
-  const [index, setIndex] = useState(slot % posts.length);
+function PostMosaicTile({ posts, slot, category }: { posts: Post[]; slot: number; category?: string }) {
+  const matches = category && category !== 'الكل' ? posts.filter((post) => (post.category || 'غير مصنف') === category) : posts;
+  const source = matches.length ? matches : posts;
+  const [index, setIndex] = useState(slot % source.length);
+  const timerRef = useRef(0);
   useEffect(() => {
-    let timer = 0;
+    if (source.length < 2) return;
     const rotate = () => {
-      setIndex((current) => (current + 1 + slot) % posts.length);
-      timer = window.setTimeout(rotate, 1900 + Math.random() * 1900);
+      setIndex((current) => (current + 1 + slot) % source.length);
+      timerRef.current = window.setTimeout(rotate, 4200 + slot * 500);
     };
-    timer = window.setTimeout(rotate, 1100 + slot * 530 + Math.random() * 500);
-    return () => window.clearTimeout(timer);
-  }, [posts.length, slot]);
-  const post = posts[index % posts.length];
+    timerRef.current = window.setTimeout(rotate, 4200 + slot * 500);
+    return () => window.clearTimeout(timerRef.current);
+  }, [source.length, slot]);
+  const post = source[index % source.length];
   const image = post.media?.[0];
-  return <Link className="post-mosaic-tile" to={`/posts/${post.id}`} aria-label={`المنشور: ${post.title}`}>
+  return <Link className="post-mosaic-tile" to={`/posts/${post.id}`} onPointerDown={() => window.clearTimeout(timerRef.current)} aria-label={`${category || 'المعرض'}: ${post.title}`}>
     {image ? <img key={image.url} src={image.url} alt={image.alt} loading="lazy"/> : <img className="mosaic-logo" src={logo} alt="BANDIDO"/>}
     <span>{post.title}</span>
   </Link>;
@@ -372,6 +345,7 @@ function AdminGate() {
 function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerUrl: string; user: User; onSignOut: () => Promise<void> }) {
   const [items, setItems] = useState<Post[]>([]);
   const [activity, setActivity] = useState<Activity[]>([]);
+  const [mosaicSlots, setMosaicSlots] = useState<string[]>(['واكس', 'شامبو', 'عناية رجالية', 'غير مصنف']);
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
   const [caption, setCaption] = useState('');
@@ -384,8 +358,10 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   useEffect(() => {
     const stopPosts = onSnapshot(collection(db, 'posts'), (snapshot) => setItems(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Post))), () => setMessage('قواعد Firestore منعت قراءة الإدارة.'));
     const stopSettings = onSnapshot(doc(db, 'settings', 'public'), (snapshot) => {
-      const value = snapshot.data()?.globalTheme;
+      const settings = snapshot.data() || {};
+      const value = settings.globalTheme;
       if (typeof value === 'string' && themes.some(([id]) => id === value)) setGlobalTheme(value);
+      if (Array.isArray(settings.mosaicSlots) && settings.mosaicSlots.length === 4 && settings.mosaicSlots.every((item: unknown) => typeof item === 'string')) setMosaicSlots(settings.mosaicSlots as string[]);
     });
     const stopActivity = onSnapshot(query(collection(db, 'admin_activity'), orderBy('createdAt', 'desc')), (snapshot) => setActivity(snapshot.docs.slice(0, 8).map((item) => ({ id: item.id, ...item.data() } as Activity))));
     return () => { stopPosts(); stopSettings(); stopActivity(); };
@@ -495,6 +471,39 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
       setMessage('أزيلت الصورة.');
     } catch { setMessage('تعذرت إزالة الصورة أو الملف.'); }
   };
+  const replaceMedia = async (post: Post, index: number, file?: File) => {
+    if (!file || !post.media?.[index]) return;
+    setBusy(true);
+    try {
+      if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.');
+      const token = await getIdToken(user);
+      const response = await fetch(`${workerUrl}/images?postId=${encodeURIComponent(post.id)}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'content-type': file.type }, body: file });
+      const result = await response.json() as { key?: string; url?: string; error?: string };
+      if (!response.ok || !result.key || !result.url) throw new Error(result.error || 'تعذر رفع الصورة البديلة.');
+      const oldImage = post.media[index];
+      const media = [...post.media];
+      media[index] = { url: result.url, alt: file.name, path: result.key };
+      await updateDoc(doc(db, 'posts', post.id), { media, updatedAt: new Date().toISOString() });
+      if (oldImage.path?.startsWith(`posts/${post.id}/`)) {
+        await fetch(`${workerUrl}/images?key=${encodeURIComponent(oldImage.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+      }
+      await logAdmin(db, user.uid, 'replace-media', post.id);
+      setMessage('تم استبدال الصورة مع الحفاظ على مكانها.');
+    } catch (caught) { setMessage(caught instanceof Error ? caught.message : 'تعذر استبدال الصورة.'); }
+    finally { setBusy(false); }
+  };
+  const reorderMedia = async (post: Post, index: number, direction: -1 | 1) => {
+    if (!post.media?.length) return;
+    const next = index + direction;
+    if (next < 0 || next >= post.media.length) return;
+    const media = [...post.media];
+    [media[index], media[next]] = [media[next], media[index]];
+    try {
+      await updateDoc(doc(db, 'posts', post.id), { media, updatedAt: new Date().toISOString() });
+      await logAdmin(db, user.uid, 'reorder-media', post.id);
+      setMessage('تم تغيير ترتيب الصور.');
+    } catch { setMessage('تعذر تغيير ترتيب الصور.'); }
+  };
   const permanentlyDelete = async (post: Post) => {
     if (!window.confirm(`حذف «${post.title}» نهائيًا؟ لا يمكن التراجع.`)) return;
     setBusy(true);
@@ -517,6 +526,15 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
       setMessage('نُشر الثيم العام وسيصل للزوار مباشرة.');
     } catch { setMessage('تعذر نشر الثيم؛ راجع قواعد Firestore.'); }
   };
+  const publishMosaicSlots = async (slots: string[]) => {
+    const normalized = slots.map((value) => value.trim().slice(0, 80));
+    try {
+      await setDoc(doc(db, 'settings', 'public'), { mosaicSlots: normalized, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
+      setMosaicSlots(normalized);
+      await logAdmin(db, user.uid, 'mosaic-slots', undefined);
+      setMessage('تم حفظ تقسيمات المعرض الرباعي للزوار.');
+    } catch { setMessage('تعذر حفظ تقسيمات المعرض.'); }
+  };
   const publishedCount = items.filter((item) => item.status === 'published').length;
   const draftCount = items.filter((item) => item.status === 'draft').length;
   const trash = items.filter((item) => item.status === 'trash');
@@ -526,8 +544,9 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     <section className="admin-section"><h2>نظرة عامة</h2><p>كل المنشورات: {items.length} · منشور: {publishedCount} · مسودة: {draftCount} · سلة: {trash.length}</p></section>
     <section className="admin-section"><h2>الثيم العام</h2><p>التغيير يُزامن لحظيًا للزوار عبر Firestore.</p><div className="themes">{themes.map(([id, label]) => <button key={id} aria-pressed={globalTheme === id} onClick={() => publishTheme(id)}>{label}{globalTheme === id ? ' ✓' : ''}</button>)}</div></section>
     <section className="admin-section"><h2>إضافة منشور</h2><form onSubmit={create}><label>العنوان<input value={title} onChange={(event) => setTitle(event.target.value)} required maxLength={180}/></label><label>الوصف<textarea value={description} onChange={(event) => setDescription(event.target.value)} maxLength={2000}/></label><label>التصنيف<input value={category} onChange={(event) => setCategory(event.target.value)} maxLength={120}/></label><label>النص الأصلي<input value={caption} onChange={(event) => setCaption(event.target.value)} maxLength={5000}/></label><label>رابط Instagram<input type="url" value={instagramUrl} onChange={(event) => setInstagramUrl(event.target.value)} placeholder="https://www.instagram.com/..."/></label><button className="cta" disabled={busy}>حفظ كمسودة</button></form></section>
+    <section className="admin-section"><h2>تقسيمات المعرض الرباعي</h2><p>حدد نوع المنتجات الذي يظهر في كل مربع. إذا لم توجد منشورات مطابقة، يعرض المربع أحدث المنشورات بدلًا منها.</p><div className="mosaic-settings">{mosaicSlots.map((slot, index) => <label key={index}>المربع {index + 1}<input value={slot} onChange={(event) => setMosaicSlots((old) => old.map((value, item) => item === index ? event.target.value : value))} placeholder="مثال: شامبو"/></label>)}</div><button className="cta" onClick={() => void publishMosaicSlots(mosaicSlots)}>حفظ تقسيمات المعرض</button></section>
     <section className="admin-section"><h2>استيراد Instagram مصرح به</h2><p>ارفع ملف JSON من تصدير تملكه أو بيانات مصرح بها. يمنع التكرار ويستورد العناصر كمسودات للمراجعة.</p><label className="file-button"><Upload/> اختر ملف JSON<input type="file" accept="application/json,.json" disabled={busy} onChange={(event) => { void importJson(event.target.files?.[0]); event.currentTarget.value = ''; }}/></label></section>
-    <section className="admin-section"><h2>المنشورات ({activeItems.length})</h2>{activeItems.map((post) => <article className="admin-row-wrap" key={post.id}><div className="admin-row"><span>{post.title} <small>{post.status || 'draft'} · {post.category || 'غير مصنف'}</small></span><button onClick={() => setEditing({ ...post })} aria-label="تعديل المنشور"><Pencil/></button><label className="file-button compact"><Upload/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadMedia(post, event.target.files); event.currentTarget.value = ''; }}/></label>{post.status === 'published' ? <button onClick={() => void changeStatus(post, 'draft')}>إلغاء النشر</button> : <button onClick={() => void changeStatus(post, 'published')}>نشر</button>}<button onClick={() => void changeStatus(post, 'trash')} aria-label="نقل للسلة"><Trash2/></button></div>{post.media?.map((image, index) => <div className="media-row" key={`${image.url}-${index}`}><img src={image.url} alt={image.alt} loading="lazy"/><span>{image.alt}</span><button onClick={() => void removeMedia(post, image)} aria-label="إزالة الصورة">إزالة</button></div>)}{editing?.id === post.id && <form className="edit-form" onSubmit={saveEdit}><label>العنوان<input value={editing.title} onChange={(event) => setEditing({ ...editing, title: event.target.value })} required maxLength={180}/></label><label>الوصف<textarea value={editing.description || ''} onChange={(event) => setEditing({ ...editing, description: event.target.value })}/></label><label>التصنيف<input value={editing.category || ''} onChange={(event) => setEditing({ ...editing, category: event.target.value })}/></label><label>النص الأصلي<textarea value={editing.caption || ''} onChange={(event) => setEditing({ ...editing, caption: event.target.value })}/></label><label>رابط Instagram<input value={editing.instagramUrl || ''} onChange={(event) => setEditing({ ...editing, instagramUrl: event.target.value })}/></label><button className="secondary" disabled={busy}><Check/> حفظ</button><button type="button" className="secondary" onClick={() => setEditing(null)}>إلغاء</button></form>}</article>)}</section>
+    <section className="admin-section"><h2>المنشورات ({activeItems.length})</h2>{activeItems.map((post) => <article className="admin-row-wrap" key={post.id}><div className="admin-row"><span>{post.title} <small>{post.status || 'draft'} · {post.category || 'غير مصنف'}</small></span><button onClick={() => setEditing({ ...post })} aria-label="تعديل المنشور"><Pencil/></button><label className="file-button compact"><Upload/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadMedia(post, event.target.files); event.currentTarget.value = ''; }}/></label>{post.status === 'published' ? <button onClick={() => void changeStatus(post, 'draft')}>إلغاء النشر</button> : <button onClick={() => void changeStatus(post, 'published')}>نشر</button>}<button onClick={() => void changeStatus(post, 'trash')} aria-label="نقل للسلة"><Trash2/></button></div>{post.media?.map((image, index) => <div className="media-row" key={`${image.url}-${index}`}><img src={image.url} alt={image.alt} loading="lazy"/><span>{image.alt}</span><button onClick={() => void reorderMedia(post, index, -1)} disabled={index === 0 || busy} aria-label="تحريك الصورة للأعلى"><ChevronUp/></button><button onClick={() => void reorderMedia(post, index, 1)} disabled={index === post.media!.length - 1 || busy} aria-label="تحريك الصورة للأسفل"><ChevronDown/></button><label className="file-button compact">استبدال<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy} onChange={(event) => { void replaceMedia(post, index, event.target.files?.[0]); event.currentTarget.value = ''; }}/></label><button onClick={() => void removeMedia(post, image)} aria-label="إزالة الصورة">إزالة</button></div>)}{editing?.id === post.id && <form className="edit-form" onSubmit={saveEdit}><label>العنوان<input value={editing.title} onChange={(event) => setEditing({ ...editing, title: event.target.value })} required maxLength={180}/></label><label>الوصف<textarea value={editing.description || ''} onChange={(event) => setEditing({ ...editing, description: event.target.value })}/></label><label>التصنيف<input value={editing.category || ''} onChange={(event) => setEditing({ ...editing, category: event.target.value })}/></label><label>النص الأصلي<textarea value={editing.caption || ''} onChange={(event) => setEditing({ ...editing, caption: event.target.value })}/></label><label>رابط Instagram<input value={editing.instagramUrl || ''} onChange={(event) => setEditing({ ...editing, instagramUrl: event.target.value })}/></label><button className="secondary" disabled={busy}><Check/> حفظ</button><button type="button" className="secondary" onClick={() => setEditing(null)}>إلغاء</button></form>}</article>)}</section>
     <section className="admin-section"><h2>سلة المحذوفات ({trash.length})</h2>{trash.map((post) => <div className="admin-row" key={post.id}><span>{post.title}</span><button onClick={() => void changeStatus(post, 'draft')} aria-label="استعادة"><RotateCcw/></button><button disabled={busy} onClick={() => void permanentlyDelete(post)}>حذف نهائي</button></div>)}</section>
     <section className="admin-section"><h2>سجل النشاط الأخير</h2>{activity.length ? activity.map((item) => <p key={item.id}>{item.action} {item.postId ? `· ${item.postId}` : ''} · {item.createdAt || ''}</p>) : <p>لا توجد أحداث مسجلة بعد.</p>}</section>
     <p role="status" aria-live="polite">{message}</p>
