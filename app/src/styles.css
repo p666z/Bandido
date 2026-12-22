@@ -156,12 +156,15 @@ main { width: min(var(--col), calc(100% - 32px)); margin-inline: auto; }
 .photo-logo { width: 46%; max-width: 190px; border-radius: 50%; opacity: .9; }
 .photo span { font-size: 12.5px; max-width: 260px; }
 .photo b { position: absolute; bottom: 12px; inset-inline-end: 16px; font-family: 'Cinzel', Georgia, serif; font-size: 11px; letter-spacing: .2em; opacity: .6; }
-.card-body { padding: 18px 20px 20px; }
+.card-body { padding: 14px 16px 15px; }
 .card-body small { color: var(--muted); font-size: 12px; }
 .card-body h3 { font-size: 21px; line-height: 1.4; margin: 4px 0; }
-.card-body p { margin: 6px 0; color: var(--muted); }
+.card-body p { margin: 5px 0; color: var(--muted); }
+.description-clamped{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:1;overflow:hidden;min-height:1.45em}
+.description-expanded{display:block}
+.read-more{display:inline-flex;padding:0;border:0;background:none;color:var(--accent);font:inherit;font-size:12px;cursor:pointer}
 blockquote { margin: 14px 0 0; padding-inline-start: 12px; border-inline-start: 2px solid var(--red); color: var(--muted); font-size: 14px; }
-.actions { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 18px; padding-top: 16px; border-top: 1px solid var(--line); }
+.actions { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-top: 12px; padding-top: 11px; border-top: 1px solid var(--line); }
 .actions a, .actions button { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
 .actions a { color: var(--accent); }
 .actions button { width: 42px; height: 42px; justify-content: center; border: 1px solid var(--line); background: transparent; border-radius: 50%; }
@@ -301,8 +304,12 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 @media(max-width:520px){.mosaic-settings{grid-template-columns:1fr}.media-row{align-items:flex-start;flex-wrap:wrap}.media-row span{flex-basis:calc(100% - 70px)}}
 @media(prefers-reduced-motion:reduce){.fisheye-card{transition:none!important}}
 
-.post-mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:22px;direction:ltr}
-.post-mosaic-tile{position:relative;display:block;aspect-ratio:1/1;overflow:hidden;border:1px solid var(--line);border-radius:14px;background:#101010;isolation:isolate}
+.post-mosaic{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:12px 0 0;direction:ltr;padding:5px;border:1px solid var(--line);border-radius:24px;background:#171613;overflow:hidden}
+.post-mosaic-tile{position:relative;display:block;aspect-ratio:1/1;overflow:hidden;border:0;border-radius:0;background:#101010;isolation:isolate}
+.post-mosaic-tile:nth-child(1){border-radius:19px 5px 5px 5px}
+.post-mosaic-tile:nth-child(2){border-radius:5px 19px 5px 5px}
+.post-mosaic-tile:nth-child(3){border-radius:5px 5px 5px 19px}
+.post-mosaic-tile:nth-child(4){border-radius:5px 5px 19px 5px}
 .post-mosaic-tile img{display:block;width:100%;height:100%;object-fit:cover;transition:opacity .35s ease,transform .5s ease}
 .post-mosaic-tile:hover img{transform:scale(1.04)}
 .post-mosaic-tile:after{content:"";position:absolute;inset:35% 0 0;background:linear-gradient(transparent,#000b);z-index:1}
@@ -310,13 +317,14 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .post-mosaic-tile .mosaic-logo{object-fit:contain;padding:18%}
 @media(prefers-reduced-motion:reduce){.post-mosaic-tile img{transition:none!important}}
 
-.home-post-feed{margin:32px 0 24px}
+.home-post-feed{margin:12px 0 24px}
 .home-feed-heading{display:flex;align-items:center;gap:12px}
 .home-feed-heading .section-label{flex:1;margin:30px 0 14px}
 .home-feed-heading>a{display:inline-flex;align-items:center;gap:6px;white-space:nowrap;color:var(--accent);font-size:13px}
 .feed-note{margin:0 0 14px;color:var(--muted);font-size:13px}
 .post-feed-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;align-items:start}
 .post-feed-grid>.card{margin:0;min-width:0}
+.post-feed-grid>.card .card-body h3{font-size:17px;line-height:1.3}
 .post-photo{display:block;aspect-ratio:auto;padding:10px;background:#080808}
 .post-media-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
 .post-media-grid>a{display:block;overflow:hidden;aspect-ratio:1;border:1px solid var(--line);border-radius:12px;background:#111}

@@ -236,6 +236,7 @@ function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boo
   const [views, setViews] = useState(0);
   const [busy, setBusy] = useState(false);
   const [heartParticles, setHeartParticles] = useState<Array<{ left: number; delay: number; size: number }>>([]);
+  const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   useEffect(() => {
     if (!enabled || post.status === 'fallback') return;
     let stopAuth = () => {};
@@ -289,8 +290,8 @@ function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boo
   };
   return <article className={`card${compact ? ' post-detail-card' : ''}`}>
     <div className="photo post-photo">{post.media?.length ? <div className="post-media-grid">{post.media.map((image, index) => <a key={`${image.url}-${index}`} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.alt} loading={index < 4 ? 'eager' : 'lazy'}/></a>)}</div> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
-      <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3><p>{post.description || ''}</p>{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
-      <div className="actions">{post.instagramUrl && isInstagramPostUrl(post.instagramUrl) && <a href={post.instagramUrl} target="_blank" rel="noreferrer">المصدر على Instagram <ArrowLeft size={16}/></a>}<span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className="heart-particle" aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}>♡</span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
+      <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3>{post.description && <><p className={descriptionExpanded ? 'description-expanded' : 'description-clamped'}>{post.description}</p>{post.description.length > 72 && <button type="button" className="read-more" onClick={() => setDescriptionExpanded((value) => !value)}>{descriptionExpanded ? 'إخفاء' : 'عرض المزيد…'}</button>}</>}{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
+      <div className="actions"><span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className="heart-particle" aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}>♡</span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
     </div>
   </article>;
 }
