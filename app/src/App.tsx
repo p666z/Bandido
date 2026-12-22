@@ -205,10 +205,6 @@ function PostMosaicTile({ posts, slot, category, customImages }: { posts: Post[]
     const timer = window.setInterval(() => setCustomIndex((current) => (current + 1) % customImages.length), 5000 + slot * 500);
     return () => window.clearInterval(timer);
   }, [customImages.length, slot]);
-  if (customImages.length) {
-    const image = customImages[customIndex % customImages.length];
-    return <a className="post-mosaic-tile" href={image.url} target="_blank" rel="noreferrer" aria-label={`${category || 'المعرض'}: ${image.alt}`}><img key={image.url} src={image.url} alt={image.alt} loading="lazy"/><span>{category || image.alt}</span></a>;
-  }
   const matches = category && category !== 'الكل' ? posts.filter((post) => (post.category || 'غير مصنف') === category) : posts;
   const source = matches.length ? matches : posts;
   const [index, setIndex] = useState(slot % source.length);
@@ -222,6 +218,10 @@ function PostMosaicTile({ posts, slot, category, customImages }: { posts: Post[]
     timerRef.current = window.setTimeout(rotate, 4200 + slot * 500);
     return () => window.clearTimeout(timerRef.current);
   }, [source.length, slot]);
+  if (customImages.length) {
+    const image = customImages[customIndex % customImages.length];
+    return <a className="post-mosaic-tile" href={image.url} target="_blank" rel="noreferrer" aria-label={`${category || 'المعرض'}: ${image.alt}`}><img key={image.url} src={image.url} alt={image.alt} loading="lazy"/><span>{category || image.alt}</span></a>;
+  }
   const post = source[index % source.length];
   const image = post.media?.[0];
   return <Link className="post-mosaic-tile" to={`/posts/${post.id}`} onPointerDown={() => window.clearTimeout(timerRef.current)} aria-label={`${category || 'المعرض'}: ${post.title}`}>
