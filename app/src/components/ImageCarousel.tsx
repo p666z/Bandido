@@ -98,9 +98,9 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
     const screenWidth = window.innerWidth || width;
     let cardWidth: number, spacing: number, fadeStart: number, fadeEnd: number, height: number;
     if (screenWidth < 768) {
-      cardWidth = Math.min(96, Math.max(82, Math.round(width * 0.235)));
-      spacing = cardWidth * 1.18;
-      fadeStart = 1.65; fadeEnd = 2.55; height = 226;
+      cardWidth = Math.min(150, Math.max(118, Math.round(width * 0.34)));
+      spacing = cardWidth * 1.16;
+      fadeStart = 1.65; fadeEnd = 2.55; height = 292;
     } else if (screenWidth < 1200) {
       cardWidth = Math.min(150, Math.max(96, Math.round(width * 0.195)));
       spacing = cardWidth * 1.24;
