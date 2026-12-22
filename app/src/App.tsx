@@ -37,6 +37,7 @@ interface ManagedGallery { id: string; title: string; kind: ManagedGalleryKind; 
 interface ManagedGalleryData { carousel: GalleryImage[]; slots: GalleryImage[][]; }
 const themes = [['signature', 'Signature'], ['minimal', 'Minimal'], ['heritage', 'Heritage']];
 type SeasonalTheme = { id: string; label: string; description: string; mark: string };
+type ThemeSchedule = { id: string; themeId: string; start: string; end: string; priority: number; calendar: 'hijri' | 'gregorian'; confirmedByAdmin?: boolean };
 const seasonalThemes: SeasonalTheme[] = [
   { id: 'new-year', label: 'New Year', description: 'نجوم واحتفال وبداية جديدة', mark: '✦' },
   { id: 'winter', label: 'Winter Wonderland', description: 'صقيع هادئ وسماء باردة', mark: '❄' },
@@ -68,6 +69,10 @@ function automaticSeasonalTheme(date = new Date()) {
   if (month === 10) return 'halloween';
   if (month === 11) return 'autumn';
   return 'signature';
+}
+function activeScheduledTheme(schedules: ThemeSchedule[], date = new Date()) {
+  const now = date.getTime();
+  return schedules.filter((item) => seasonalById[item.themeId] && Date.parse(item.start) <= now && now <= Date.parse(item.end)).sort((a, b) => b.priority - a.priority || Date.parse(b.start) - Date.parse(a.start))[0]?.themeId;
 }
 function ThemeDecor({ themeId }: { themeId: string }) {
   const theme = seasonalById[themeId];
@@ -127,6 +132,7 @@ function App() {
   const [globalTheme, setGlobalTheme] = useState('signature');
   const [officialTheme, setOfficialTheme] = useState('ramadan');
   const [autoThemeMode, setAutoThemeMode] = useState(true);
+  const [themeSchedules, setThemeSchedules] = useState<ThemeSchedule[]>([]);
   const previousGlobalTheme = useRef<string | null>(null);
   const [theme, setTheme] = useState(localStorage.getItem('bandido-theme') || 'signature');
   const [drawer, setDrawer] = useState(false);
@@ -161,10 +167,12 @@ function App() {
         const settings = snapshot.data() || {};
         const selected = settings.globalTheme;
         if (typeof settings.officialTheme === 'string' && seasonalById[settings.officialTheme]) setOfficialTheme(settings.officialTheme);
-        const control = settings.themeControl as { mode?: unknown; officialTheme?: unknown } | undefined;
+        const control = settings.themeControl as { mode?: unknown; officialTheme?: unknown; schedules?: unknown } | undefined;
         if (control && typeof control.mode === 'string') setAutoThemeMode(control.mode !== 'manual');
-        const scheduledTheme = control && typeof control.officialTheme === 'string' && seasonalById[control.officialTheme] ? control.officialTheme : undefined;
-        const resolvedOfficial = autoThemeMode ? (scheduledTheme || automaticSeasonalTheme()) : (scheduledTheme || officialTheme);
+        const schedules = control && Array.isArray(control.schedules) ? control.schedules.filter((item): item is ThemeSchedule => Boolean(item && typeof item === 'object' && seasonalById[String((item as ThemeSchedule).themeId)] && typeof (item as ThemeSchedule).start === 'string' && typeof (item as ThemeSchedule).end === 'string')) : [];
+        setThemeSchedules(schedules);
+        const scheduledTheme = activeScheduledTheme(schedules) || (control && typeof control.officialTheme === 'string' && seasonalById[control.officialTheme] ? control.officialTheme : undefined);
+        const resolvedOfficial = (control?.mode !== 'manual') ? (scheduledTheme || automaticSeasonalTheme()) : (scheduledTheme || officialTheme);
         if (resolvedOfficial && resolvedOfficial !== officialTheme) setOfficialTheme(resolvedOfficial);
         if (typeof selected === 'string' && (themes.some(([id]) => id === selected) || selected === officialTheme || seasonalById[selected])) {
           const shouldApply = previousGlobalTheme.current === null || previousGlobalTheme.current !== selected;
@@ -182,6 +190,11 @@ function App() {
     }).catch(() => setConnection('الإعداد غير مربوط: أضف عنوان Cloudflare Worker بعد نشره.'));
     return () => { active = false; stopPosts(); stopSettings(); };
   }, []);
+  useEffect(() => {
+    if (!autoThemeMode) return;
+    const refresh = () => { const active = activeScheduledTheme(themeSchedules); if (active && active !== officialTheme) setOfficialTheme(active); };
+    refresh(); const timer = window.setInterval(refresh, 60_000); return () => window.clearInterval(timer);
+  }, [autoThemeMode, themeSchedules, officialTheme]);
   useEffect(() => {
     if (runtime && location.pathname !== '/EZRA' && !runtime.auth.currentUser) {
       void signInAnonymously(runtime.auth).catch(() => {});
@@ -461,15 +474,41 @@ function AdminGate() {
 function ThemeControlCenter({ db, user }: { db: Firestore; user: User }) {
   const [official, setOfficial] = useState('ramadan');
   const [mode, setMode] = useState<'auto' | 'manual'>('auto');
+  const [dates, setDates] = useState({ ramadanStart: '2027-02-08', ramadanEnd: '2027-03-09', fitrStart: '2027-03-10', fitrEnd: '2027-03-12', adhaStart: '2027-05-17', adhaEnd: '2027-05-20' });
   const [preview, setPreview] = useState<string | null>(null);
   const [message, setMessage] = useState('');
+  useEffect(() => {
+    void getDoc(doc(db, 'settings', 'public')).then((snapshot) => {
+      const control = snapshot.data()?.themeControl as { officialTheme?: unknown; mode?: unknown; schedules?: unknown } | undefined;
+      if (control?.officialTheme && seasonalById[String(control.officialTheme)]) setOfficial(String(control.officialTheme));
+      if (control?.mode === 'manual' || control?.mode === 'auto') setMode(control.mode);
+      if (Array.isArray(control?.schedules)) {
+        const next = { ...dates };
+        for (const item of control.schedules) {
+          if (!item || typeof item !== 'object') continue;
+          const schedule = item as ThemeSchedule;
+          const start = schedule.start.slice(0, 10); const end = schedule.end.slice(0, 10);
+          if (schedule.themeId === 'ramadan') { next.ramadanStart = start; next.ramadanEnd = end; }
+          if (schedule.themeId === 'eid-fitr') { next.fitrStart = start; next.fitrEnd = end; }
+          if (schedule.themeId === 'eid-adha') { next.adhaStart = start; next.adhaEnd = end; }
+        }
+        setDates(next);
+      }
+    }).catch(() => {});
+  }, [db]);
+  const schedulesFromDates = () => {
+    const schedule = (id: string, start: string, end: string, priority: number): ThemeSchedule => ({ id: `${id}-${start}`, themeId: id, start: `${start}T00:00:00+03:00`, end: `${end}T23:59:59+03:00`, priority, calendar: 'hijri', confirmedByAdmin: true });
+    return [schedule('ramadan', dates.ramadanStart, dates.ramadanEnd, 20), schedule('eid-fitr', dates.fitrStart, dates.fitrEnd, 30), schedule('eid-adha', dates.adhaStart, dates.adhaEnd, 30)];
+  };
   const save = async (nextOfficial: string, nextMode: 'auto' | 'manual' = mode) => {
     try {
-      await setDoc(doc(db, 'settings', 'public'), { officialTheme: nextOfficial, themeControl: { officialTheme: nextOfficial, mode: nextMode, updatedAt: new Date().toISOString() }, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
+      const schedules = schedulesFromDates();
+      await setDoc(doc(db, 'settings', 'public'), { officialTheme: nextOfficial, themeControl: { officialTheme: nextOfficial, mode: nextMode, schedules, updatedAt: new Date().toISOString() }, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
       setOfficial(nextOfficial); setMode(nextMode); setMessage('تم نشر إعداد الثيم الرسمي للزوار.');
     } catch { setMessage('تعذر حفظ إعداد الثيم.'); }
   };
-  return <section className="admin-section theme-control-center"><div className="theme-control-heading"><div><span className="eyebrow">Theme Control Center</span><h2>مكتبة الثيمات الرسمية</h2></div><span className={`theme-mode-badge ${mode}`}>{mode === 'auto' ? 'Auto Theme Mode' : 'Manual Theme Mode'}</span></div><p>المستخدم يرى ثلاثة ثيمات أساسية والثيم الرسمي الرابع. EZRA وحده يستطيع تفعيل الثيم الرسمي أو معاينته ونشره.</p><div className="theme-library">{seasonalThemes.map((item) => <article className={`theme-library-card theme-${item.id}`} key={item.id}><div className="theme-square"><b>{item.mark}</b><span>{item.label}</span></div><h3>{item.label}</h3><p>{item.description}</p><div className="theme-card-actions"><button type="button" className="secondary" onClick={() => setPreview(item.id)}>Preview</button><button type="button" className="cta" onClick={() => void save(item.id, 'manual')}>تفعيل</button></div></article>)}</div><div className="theme-control-actions"><button type="button" className="secondary" onClick={() => void save(automaticSeasonalTheme(), 'auto')}>تفعيل الوضع التلقائي · {seasonalById[automaticSeasonalTheme()]?.label}</button><small>توقيت النظام: Asia/Baghdad · التواريخ الهجرية يمكن تصحيحها يدوياً باختيار الثيم.</small></div>{preview && <div className={`theme-preview-panel theme-${preview}`}><button type="button" className="lightbox-close" onClick={() => setPreview(null)} aria-label="إغلاق المعاينة"><X/></button><div className="theme-preview-decor">{seasonalById[preview]?.mark}</div><span className="eyebrow">Live Preview</span><h2>{seasonalById[preview]?.label}</h2><p>{seasonalById[preview]?.description}</p><button className="cta">زر تجريبي</button></div>}{message && <p role="status">{message}</p>}</section>;
+  const dateField = (label: string, key: keyof typeof dates) => <label>{label}<input type="date" value={dates[key]} onChange={(event) => setDates((current) => ({ ...current, [key]: event.target.value }))}/></label>;
+  return <section className="admin-section theme-control-center"><div className="theme-control-heading"><div><span className="eyebrow">Theme Control Center</span><h2>مكتبة الثيمات الرسمية</h2></div><span className={`theme-mode-badge ${mode}`}>{mode === 'auto' ? 'Auto Theme Mode' : 'Manual Theme Mode'}</span></div><p>المستخدم يرى ثلاثة ثيمات أساسية والثيم الرسمي الرابع. EZRA وحده يستطيع تفعيل الثيم الرسمي أو معاينته ونشره.</p><div className="schedule-editor"><h3>تقويم المناسبات — توقيت بغداد</h3><p>هذه تواريخ تقديرية هجرية؛ عدّلها حسب إعلان الرؤية ثم اضغط حفظ ونشر.</p><div className="schedule-grid"><fieldset><legend>رمضان</legend>{dateField('البداية', 'ramadanStart')}{dateField('النهاية', 'ramadanEnd')}</fieldset><fieldset><legend>عيد الفطر</legend>{dateField('البداية', 'fitrStart')}{dateField('النهاية', 'fitrEnd')}</fieldset><fieldset><legend>عيد الأضحى</legend>{dateField('البداية', 'adhaStart')}{dateField('النهاية', 'adhaEnd')}</fieldset></div><button type="button" className="cta" onClick={() => void save(official, mode)}>حفظ ونشر التواريخ</button></div><div className="theme-library">{seasonalThemes.map((item) => <article className={`theme-library-card theme-${item.id}`} key={item.id}><div className="theme-square"><b>{item.mark}</b><span>{item.label}</span></div><h3>{item.label}</h3><p>{item.description}</p><div className="theme-card-actions"><button type="button" className="secondary" onClick={() => setPreview(item.id)}>Preview</button><button type="button" className="cta" onClick={() => void save(item.id, 'manual')}>تفعيل</button></div></article>)}</div><div className="theme-control-actions"><button type="button" className="secondary" onClick={() => void save(automaticSeasonalTheme(), 'auto')}>تفعيل الوضع التلقائي · {seasonalById[automaticSeasonalTheme()]?.label}</button><small>يعمل النظام حسب Asia/Baghdad، والأولوية للعيدين فوق رمضان عند تداخل التواريخ.</small></div>{preview && <div className={`theme-preview-panel theme-${preview}`}><button type="button" className="lightbox-close" onClick={() => setPreview(null)} aria-label="إغلاق المعاينة"><X/></button><div className="theme-preview-decor">{seasonalById[preview]?.mark}</div><span className="eyebrow">Live Preview</span><h2>{seasonalById[preview]?.label}</h2><p>{seasonalById[preview]?.description}</p><button className="cta">زر تجريبي</button></div>}{message && <p role="status">{message}</p>}</section>;
 }
 
 function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerUrl: string; user: User; onSignOut: () => Promise<void> }) {
