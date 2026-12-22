@@ -36,6 +36,8 @@ const encodeB64 = (value: Uint8Array) => btoa(String.fromCharCode(...value));
 const tokenPart = (value: unknown) => b64url(utf8(JSON.stringify(value)));
 const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
+const GALLERY_SLOT_COUNT = 4;
+type GalleryRecord = { path: string; alt: string };
 
 function matchesImageType(bytes: Uint8Array, type: string) {
   if (type === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -43,6 +45,28 @@ function matchesImageType(bytes: Uint8Array, type: string) {
   if (type === 'image/webp') return bytes.length >= 12 && String.fromCharCode(...bytes.slice(0, 4)) === 'RIFF' && String.fromCharCode(...bytes.slice(8, 12)) === 'WEBP';
   if (type === 'image/avif') return bytes.length >= 12 && String.fromCharCode(...bytes.slice(4, 8)) === 'ftyp' && /^(avif|avis)$/.test(String.fromCharCode(...bytes.slice(8, 12)));
   return false;
+}
+
+function gallerySlot(value: string | null) {
+  if (!value || !/^[0-3]$/.test(value)) return null;
+  return Number(value);
+}
+function galleryIndexKey(slot: number) { return `gallery/slot-${slot}/index.json`; }
+function isGalleryKey(key: string) { return /^gallery\/slot-[0-3]\/[A-Za-z0-9_-]{1,100}$/.test(key); }
+function isImageKey(key: string) { return /^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key) || isGalleryKey(key); }
+async function readGallery(env: Env, slot: number) {
+  const raw = await env.BANDIDO_IMAGES.get(galleryIndexKey(slot), { type: 'text' });
+  if (typeof raw !== 'string') return [] as GalleryRecord[];
+  try {
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [] as GalleryRecord[];
+    return parsed.filter((item): item is GalleryRecord => Boolean(item && typeof item === 'object'
+      && typeof (item as GalleryRecord).path === 'string' && isGalleryKey((item as GalleryRecord).path)
+      && typeof (item as GalleryRecord).alt === 'string'));
+  } catch { return [] as GalleryRecord[]; }
+}
+async function writeGallery(env: Env, slot: number, records: GalleryRecord[]) {
+  await env.BANDIDO_IMAGES.put(galleryIndexKey(slot), JSON.stringify(records));
 }
 
 function escapeRawJsonStringControls(source: string) {
@@ -244,7 +268,7 @@ export default {
       return new Response(null, { status: 204, headers: {
         'access-control-allow-origin': allowedOrigin,
         'access-control-allow-methods': 'GET,POST,PUT,DELETE,OPTIONS',
-        'access-control-allow-headers': 'authorization,content-type',
+        'access-control-allow-headers': 'authorization,content-type,x-file-name',
         'access-control-max-age': '600', vary: 'Origin',
       } });
     }
@@ -254,6 +278,13 @@ export default {
       const config = [env.FIREBASE_API_KEY, env.FIREBASE_AUTH_DOMAIN, env.FIREBASE_PROJECT_ID, env.FIREBASE_STORAGE_BUCKET, env.FIREBASE_MESSAGING_SENDER_ID, env.FIREBASE_APP_ID];
       if (config.some((value) => !value)) return json({ error: 'firebase_not_configured' }, 503, allowedOrigin);
       return json({ apiKey: env.FIREBASE_API_KEY, authDomain: env.FIREBASE_AUTH_DOMAIN, projectId: env.FIREBASE_PROJECT_ID, storageBucket: env.FIREBASE_STORAGE_BUCKET, messagingSenderId: env.FIREBASE_MESSAGING_SENDER_ID, appId: env.FIREBASE_APP_ID }, 200, allowedOrigin);
+    }
+
+    if (url.pathname === '/gallery' && request.method === 'GET') {
+      const selected = gallerySlot(url.searchParams.get('slot'));
+      const slots = await Promise.all(Array.from({ length: GALLERY_SLOT_COUNT }, (_, index) => readGallery(env, selected === null ? index : selected)));
+      const records = selected === null ? slots : slots.slice(0, 1);
+      return json({ slots: records.map((items) => items.map((item) => ({ ...item, url: `${url.origin}/images?key=${encodeURIComponent(item.path)}` }))) }, 200, allowedOrigin);
     }
 
     if (url.pathname === '/admin/login' && request.method === 'POST') {
@@ -298,12 +329,42 @@ export default {
 
     if (url.pathname === '/images' && request.method === 'GET') {
       const key = url.searchParams.get('key') || '';
-      if (!/^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
+      if (!isImageKey(key)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
       const result = await env.BANDIDO_IMAGES.getWithMetadata(key, { type: 'arrayBuffer' });
       if (!(result.value instanceof ArrayBuffer)) return json({ error: 'image_not_found' }, 404, allowedOrigin);
       const type = typeof result.metadata?.contentType === 'string' && ALLOWED_IMAGE_TYPES.has(result.metadata.contentType) ? result.metadata.contentType : 'application/octet-stream';
       const response = new Response(result.value, { headers: { 'content-type': type, 'cache-control': 'public, max-age=31536000, immutable', 'x-content-type-options': 'nosniff', ...(allowedOrigin ? { 'access-control-allow-origin': allowedOrigin } : {}) } });
       return response;
+    }
+
+    if (url.pathname === '/gallery' && ['POST', 'DELETE'].includes(request.method)) {
+      if (!allowedOrigin) return json({ error: 'origin_not_allowed' }, 403);
+      if (!(await adminRequest(request, env))) return json({ error: 'unauthorized' }, 401, allowedOrigin);
+      const selected = gallerySlot(url.searchParams.get('slot'));
+      if (request.method === 'POST') {
+        if (selected === null) return json({ error: 'invalid_gallery_slot' }, 400, allowedOrigin);
+        const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() || '';
+        const size = Number(request.headers.get('content-length') || 0);
+        if (!ALLOWED_IMAGE_TYPES.has(type) || size > MAX_IMAGE_SIZE) return json({ error: 'invalid_image' }, 400, allowedOrigin);
+        const bytes = await request.arrayBuffer();
+        if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_SIZE) return json({ error: 'invalid_image_size' }, 400, allowedOrigin);
+        if (!matchesImageType(new Uint8Array(bytes), type)) return json({ error: 'image_type_mismatch' }, 415, allowedOrigin);
+        const key = `gallery/slot-${selected}/${crypto.randomUUID()}`;
+        const altHeader = request.headers.get('x-file-name') || '';
+        const alt = altHeader ? decodeURIComponent(altHeader).slice(0, 180) : `صورة المربع ${selected + 1}`;
+        await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type } });
+        const records = await readGallery(env, selected);
+        records.push({ path: key, alt });
+        await writeGallery(env, selected, records);
+        return json({ path: key, url: `${url.origin}/images?key=${encodeURIComponent(key)}`, alt }, 201, allowedOrigin);
+      }
+      const key = url.searchParams.get('key') || '';
+      const match = key.match(/^gallery\/slot-([0-3])\//);
+      if (!match || !isGalleryKey(key)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
+      const slot = Number(match[1]);
+      await env.BANDIDO_IMAGES.delete(key);
+      await writeGallery(env, slot, (await readGallery(env, slot)).filter((item) => item.path !== key));
+      return json({ ok: true }, 200, allowedOrigin);
     }
 
     if ((url.pathname === '/images' && ['POST', 'DELETE'].includes(request.method))) {

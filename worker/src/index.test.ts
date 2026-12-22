@@ -83,6 +83,26 @@ describe('Cloudflare Worker API', () => {
     expect(response.status).toBe(401);
   });
 
+  it('returns four independent gallery slots from KV without exposing index records directly', async () => {
+    const env = { ...configured, BANDIDO_IMAGES: {
+      ...testKv,
+      get: async (key: string) => key === 'gallery/slot-0/index.json' ? JSON.stringify([{ path: 'gallery/slot-0/photo_1', alt: 'شامبو' }]) : null,
+    } };
+    const response = await worker.fetch(new Request('https://worker.test/gallery', { headers: { Origin: origin } }), env);
+    expect(response.status).toBe(200);
+    const payload = await response.json() as { slots: Array<Array<{ path: string; url: string }>> };
+    expect(payload.slots).toHaveLength(4);
+    expect(payload.slots[0][0]).toMatchObject({ path: 'gallery/slot-0/photo_1', url: 'https://worker.test/images?key=gallery%2Fslot-0%2Fphoto_1' });
+    expect(payload.slots[1]).toEqual([]);
+  });
+
+  it('requires an admin bearer token for gallery KV writes', async () => {
+    const response = await worker.fetch(new Request('https://worker.test/gallery?slot=0', {
+      method: 'POST', headers: { Origin: origin, 'content-type': 'image/jpeg' }, body: new Uint8Array([0xff, 0xd8, 0xff]),
+    }), configured);
+    expect(response.status).toBe(401);
+  });
+
   it('does not expose admin setup when the service-account backend is missing', async () => {
     const response = await worker.fetch(new Request('https://worker.test/admin/login', {
       method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'a long master password' }),
