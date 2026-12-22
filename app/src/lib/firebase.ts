@@ -9,7 +9,8 @@ export interface FirebasePublicConfig {
   messagingSenderId: string; appId: string;
 }
 
-const workerUrl = (import.meta.env.VITE_BANDIDO_WORKER_URL as string | undefined)?.replace(/\/$/, '');
+const workerUrl = ((import.meta.env.VITE_BANDIDO_WORKER_URL as string | undefined)
+  || 'https://bandido-firebase-config.bandido-cfaea.workers.dev').replace(/\/$/, '');
 let pending: Promise<FirebaseRuntime> | undefined;
 
 export function getFirebaseRuntime(): Promise<FirebaseRuntime> {
