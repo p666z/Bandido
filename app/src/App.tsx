@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 import { Link, Route, Routes, useParams, useLocation } from 'react-router-dom';
 import {
   addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs,
@@ -40,6 +40,20 @@ type ThemeScheduleInput = { start: string; end: string; priority: number; calend
 const defaultSchedulePriority = (id: string) => id === 'ramadan' ? 20 : id === 'eid-fitr' || id === 'eid-adha' ? 30 : 10;
 const themes = BASE_THEMES;
 const seasonalThemes = SEASONAL_THEMES;
+type AdminTabId = 'themes' | 'publishing' | 'galleries' | 'drafts' | 'activity';
+const ADMIN_TABS: readonly { id: AdminTabId; label: string }[] = [
+  { id: 'themes', label: 'الثيمات' }, { id: 'publishing', label: 'النشر' },
+  { id: 'galleries', label: 'المعارض والصور' }, { id: 'drafts', label: 'المسودات' },
+  { id: 'activity', label: 'سجل النشاط' },
+];
+const themeLikeStickers: Record<string, readonly string[]> = {
+  signature: ['✦', '✧', '♥'], minimal: ['◇', '○', '✦'], heritage: ['❧', '✦', '◆'],
+  'new-year': ['🎆', '✦', '🎉'], winter: ['❄️', '❅', '☃️'], christmas: ['🎄', '🎁', '✧'],
+  valentines: ['♥', '✉', '✿'], spring: ['✿', '🦋', '❀'], nowruz: ['🌱', '🦋', '✿'],
+  ramadan: ['☾', '🪔', '۞'], 'eid-fitr': ['☾', '🎁', '✦'], 'eid-adha': ['۞', '🐑', '✦'],
+  summer: ['☀️', '🌴', '≋'], graduation: ['🎓', '✶', '◇'], school: ['✏️', '▤', '✦'],
+  autumn: ['🍂', '❧', '🍁'], halloween: ['🕷️', '🎃', '🦇'], 'iraqi-national': ['🇮🇶', '✦', '≋'],
+};
 function ThemeDecor({ themeId, compact = false }: { themeId: string; compact?: boolean }) {
   const theme = seasonalById[themeId];
   if (!theme) return null;
@@ -233,13 +247,13 @@ function App() {
           <section className="reveal home-post-feed" aria-label="المنشورات">
             <div className="home-feed-heading"><h2 className="section-label">المنشورات</h2><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div>
             <p className="feed-note">المتاح من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p>
-            <div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && post.status !== 'fallback'}/>)}</div>
+            <div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} themeId={theme} enabled={!!runtime && post.status !== 'fallback'}/>)}</div>
           </section>
           <p className="sr-only" role="status">{connection}</p>
         </main><Footer/>
       </>}/>
-      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={postImages(visiblePosts)}/></div><div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} enabled={!!runtime && post.status !== 'fallback'}/>)}</div></main>}/>
-      <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} enabled={!!runtime}/>}/>
+      <Route path="/posts" element={<main className="page"><span className="eyebrow">محتوى الحساب الرسمي</span><h1>المنشورات</h1><p>{visiblePosts.length} منشورًا وصورة أمكن التحقق منها من الحساب العام. لم تتوفر قائمة كاملة بجميع منشورات الحساب.</p><div className="instagram-showcase"><ImageCarousel images={postImages(visiblePosts)}/></div><div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} themeId={theme} enabled={!!runtime && post.status !== 'fallback'}/>)}</div></main>}/>
+      <Route path="/posts/:postId" element={<PostDetail posts={visiblePosts} themeId={theme} enabled={!!runtime}/>}/>
       <Route path="/gallery" element={<main className="page"><span className="eyebrow">BANDIDO · الصور</span><h1>معرض الصور</h1><section className="posts-gallery" aria-labelledby="official-post-gallery"><h2 id="official-post-gallery">صور المنشورات</h2><p>الصور المتاحة حاليًا من الحساب الرسمي: {instagramPosts.length} من أصل 43 منشورًا.</p><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts} slots={mosaicSlots} galleryImages={mosaicImages}/>{managedGalleries.map((gallery) => <ManagedGalleryView key={gallery.id} gallery={gallery} data={managedGalleryData[gallery.id]} posts={visiblePosts}/>)}</section></main>}/>
       <Route path="/EZRA" element={<AdminGate/>}/>
       <Route path="*" element={<main className="page"><h1>الصفحة غير موجودة</h1><Link to="/">العودة للرئيسية</Link></main>}/>
@@ -293,12 +307,14 @@ function PostMosaicTile({ posts, slot, category, customImages }: { posts: Post[]
   </Link>;
 }
 
-function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boolean; compact?: boolean }) {
+function PostCard({ post, themeId, enabled, compact = false }: { post: Post; themeId: string; enabled: boolean; compact?: boolean }) {
   const [liked, setLiked] = useState(false);
   const [likes, setLikes] = useState(0);
   const [views, setViews] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [heartParticles, setHeartParticles] = useState<Array<{ left: number; delay: number; size: number }>>([]);
+  const [heartParticles, setHeartParticles] = useState<Array<{ left: number; delay: number; size: number; symbol: string }>>([]);
+  const heartTimer = useRef<number | undefined>(undefined);
+  useEffect(() => () => { if (heartTimer.current !== undefined) window.clearTimeout(heartTimer.current); }, []);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
   useEffect(() => {
     if (!enabled || post.status === 'fallback') return;
@@ -329,13 +345,16 @@ function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boo
     setLiked(nextLiked);
     setLikes((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
     if (nextLiked) {
-      const count = 8 + Math.floor(Math.random() * 5);
+      const stickers = themeLikeStickers[themeId] || themeLikeStickers.signature;
+      const count = 10 + Math.floor(Math.random() * 3);
       setHeartParticles(Array.from({ length: count }, (_, index) => ({
-        left: 18 + Math.random() * 64,
-        delay: index * 35 + Math.random() * 90,
-        size: 12 + Math.random() * 10,
+        left: 7 + Math.random() * 86,
+        delay: index * 32 + Math.random() * 65,
+        size: 28 + Math.random() * 14,
+        symbol: stickers[index % stickers.length],
       })));
-      window.setTimeout(() => setHeartParticles([]), 1700);
+      if (heartTimer.current !== undefined) window.clearTimeout(heartTimer.current);
+      heartTimer.current = window.setTimeout(() => setHeartParticles([]), 2400);
     }
     setBusy(true);
     try {
@@ -347,6 +366,7 @@ function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boo
     } catch {
       setLiked(previousLiked);
       setLikes(previousLikes);
+      if (heartTimer.current !== undefined) window.clearTimeout(heartTimer.current);
       setHeartParticles([]);
     }
     finally { setBusy(false); }
@@ -354,16 +374,16 @@ function PostCard({ post, enabled, compact = false }: { post: Post; enabled: boo
   return <article className={`card${compact ? ' post-detail-card' : ''}`}>
     <div className="photo post-photo">{post.media?.length ? <div className="post-media-grid">{post.media.map((image, index) => <a key={`${image.url}-${index}`} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.alt} loading={index < 4 ? 'eager' : 'lazy'}/></a>)}</div> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
       <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3>{post.description && <><p className={descriptionExpanded ? 'description-expanded' : 'description-clamped'}>{post.description}</p>{post.description.length > 72 && <button type="button" className="read-more" onClick={() => setDescriptionExpanded((value) => !value)}>{descriptionExpanded ? 'إخفاء' : 'عرض المزيد…'}</button>}</>}{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
-      <div className="actions"><span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className="heart-particle" aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}>♡</span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
+      <div className="actions"><span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className={`like-particle like-tone-${index % 2} like-flight-${index % 4} theme-${themeId}`} aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}><Heart className="like-particle-heart" fill="currentColor"/><span className="like-particle-sticker">{particle.symbol}</span></span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
     </div>
   </article>;
 }
 
-function PostDetail({ posts, enabled }: { posts: Post[]; enabled: boolean }) {
+function PostDetail({ posts, themeId, enabled }: { posts: Post[]; themeId: string; enabled: boolean }) {
   const { postId } = useParams();
   const post = posts.find((item) => item.id === postId) || (postId === verifiedPost.id ? verifiedPost : null);
   if (!post) return <main className="page"><h1>المنشور غير متاح</h1><Link to="/posts">رجوع للمنشورات</Link></main>;
-  return <main className="page post-detail-page"><span className="eyebrow">تفاصيل المنشور</span><PostCard post={post} enabled={enabled && post.status !== 'fallback'} compact/><Link to="/posts">رجوع للمنشورات</Link></main>;
+  return <main className="page post-detail-page"><span className="eyebrow">تفاصيل المنشور</span><PostCard post={post} themeId={themeId} enabled={enabled && post.status !== 'fallback'} compact/><Link to="/posts">رجوع للمنشورات</Link></main>;
 }
 
 function ThemeMiniPreview({ themeId }: { themeId: string }) {
@@ -580,6 +600,16 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   const [editing, setEditing] = useState<Post | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
+  const [activeAdminTab, setActiveAdminTab] = useState<AdminTabId>(() => {
+    const requested = window.location.hash.replace(/^#admin-/, '');
+    return ADMIN_TABS.some((tab) => tab.id === requested) ? requested as AdminTabId : 'themes';
+  });
+  const activateAdminTab = (id: AdminTabId) => {
+    setActiveAdminTab(id);
+    const url = new URL(window.location.href); url.hash = `admin-${id}`;
+    window.history.replaceState(null, '', url);
+    window.requestAnimationFrame(() => document.getElementById(`admin-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
+  };
   useEffect(() => {
     const stopPosts = onSnapshot(collection(db, 'posts'), (snapshot) => setItems(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Post))), () => setMessage('قواعد Firestore منعت قراءة الإدارة.'));
     const stopSettings = onSnapshot(doc(db, 'settings', 'public'), (snapshot) => {
@@ -598,6 +628,14 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     }).catch(() => setMessage('تعذر تحميل صور مربعات المعرض من KV.'));
     return () => { stopPosts(); stopSettings(); stopActivity(); };
   }, [db, workerUrl]);
+  useEffect(() => {
+    ADMIN_TABS.forEach((tab) => {
+      const panel = document.getElementById(`admin-${tab.id}`);
+      panel?.setAttribute('role', 'tabpanel');
+      panel?.setAttribute('aria-labelledby', `admin-tab-${tab.id}`);
+      panel?.setAttribute('tabindex', '0');
+    });
+  }, []);
   const create = async (event: FormEvent) => {
     event.preventDefault();
     setBusy(true); setMessage('');
@@ -888,10 +926,10 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   const trash = items.filter((item) => item.status === 'trash');
   const publishedItems = items.filter((item) => item.status === 'published');
   const draftItems = items.filter((item) => item.status === 'draft');
-  return <main className="page admin-panel">
+  return <main className="page admin-panel" data-active-admin-tab={activeAdminTab}>
     <div className="admin-head"><div><span className="eyebrow">إدارة المحتوى</span><h1>لوحة BANDIDO</h1><small>{user.email}</small></div><button onClick={() => void onSignOut()} className="secondary"><LogOut/> خروج</button></div>
     <section className="admin-overview"><div><b>{items.length}</b><span>كل المنشورات</span></div><div><b>{publishedCount}</b><span>منشور</span></div><div><b>{draftCount}</b><span>مسودة</span></div><div><b>{trash.length}</b><span>في السلة</span></div></section>
-    <nav className="admin-section-nav" aria-label="أقسام لوحة الإدارة"><a href="#admin-themes">الثيمات</a><a href="#admin-publishing">النشر</a><a href="#admin-galleries">المعارض</a><a href="#admin-drafts">المسودات</a><a href="#admin-activity">النشاط</a></nav>
+    <nav className="admin-section-nav" role="tablist" aria-label="أقسام لوحة الإدارة">{ADMIN_TABS.map((tab, index) => <button key={tab.id} type="button" id={`admin-tab-${tab.id}`} role="tab" aria-controls={`admin-${tab.id}`} aria-selected={activeAdminTab === tab.id} tabIndex={activeAdminTab === tab.id ? 0 : -1} onClick={() => activateAdminTab(tab.id)} onKeyDown={(event: ReactKeyboardEvent<HTMLButtonElement>) => { let next = index; if (event.key === 'ArrowLeft') next = (index + 1) % ADMIN_TABS.length; else if (event.key === 'ArrowRight') next = (index - 1 + ADMIN_TABS.length) % ADMIN_TABS.length; else if (event.key === 'Home') next = 0; else if (event.key === 'End') next = ADMIN_TABS.length - 1; else return; event.preventDefault(); const nextId = ADMIN_TABS[next].id; activateAdminTab(nextId); window.requestAnimationFrame(() => document.getElementById(`admin-tab-${nextId}`)?.focus()); }}>{tab.label}</button>)}</nav>
     <section id="admin-themes" className="admin-area"><div className="admin-area-heading"><span>01</span><div><h2>الثيمات والهوية</h2><p>اختر الثيم العام من مكتبة واحدة؛ الثيم الأساسي وثيم المناسبة يُفعّلان بالطريقة نفسها.</p></div></div><ThemeControlCenter db={db} user={user}/></section>
     <section id="admin-publishing" className="admin-area"><div className="admin-area-heading"><span>02</span><div><h2>النشر</h2><p>إدارة المنشورات الظاهرة للزوار.</p></div></div><section className="admin-section"><h3>المنشورات المنشورة ({publishedItems.length})</h3>{publishedItems.length ? publishedItems.map((post) => <article className="admin-row-wrap" key={post.id}><div className="admin-row"><span>{post.title} <small>منشور · {post.category || 'غير مصنف'}</small></span><button onClick={() => setEditing({ ...post })} aria-label="تعديل المنشور"><Pencil/></button><label className="file-button compact"><Upload/><input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadMedia(post, event.target.files); event.currentTarget.value = ''; }}/></label><button onClick={() => void changeStatus(post, 'draft')}>إلغاء النشر</button><button onClick={() => void changeStatus(post, 'trash')} aria-label="نقل للسلة"><Trash2/></button></div>{post.media?.map((image, index) => <div className="media-row" key={`${image.url}-${index}`}><img src={image.url} alt={image.alt} loading="lazy"/><span>{image.alt}</span><button onClick={() => void reorderMedia(post, index, -1)} disabled={index === 0 || busy} aria-label="تحريك الصورة للأعلى"><ChevronUp/></button><button onClick={() => void reorderMedia(post, index, 1)} disabled={index === post.media!.length - 1 || busy} aria-label="تحريك الصورة للأسفل"><ChevronDown/></button><label className="file-button compact">استبدال<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" disabled={busy} onChange={(event) => { void replaceMedia(post, index, event.target.files?.[0]); event.currentTarget.value = ''; }}/></label><button onClick={() => void removeMedia(post, image)} aria-label="إزالة الصورة">إزالة</button></div>)}{editing?.id === post.id && <form className="edit-form" onSubmit={saveEdit}><label>العنوان<input value={editing.title} onChange={(event) => setEditing({ ...editing, title: event.target.value })} required maxLength={180}/></label><label>الوصف<textarea value={editing.description || ''} onChange={(event) => setEditing({ ...editing, description: event.target.value })}/></label><label>التصنيف<input value={editing.category || ''} onChange={(event) => setEditing({ ...editing, category: event.target.value })}/></label><label>النص الأصلي<textarea value={editing.caption || ''} onChange={(event) => setEditing({ ...editing, caption: event.target.value })}/></label><label>رابط Instagram<input value={editing.instagramUrl || ''} onChange={(event) => setEditing({ ...editing, instagramUrl: event.target.value })}/></label><button className="secondary" disabled={busy}><Check/> حفظ</button><button type="button" className="secondary" onClick={() => setEditing(null)}>إلغاء</button></form>}</article>) : <p className="admin-empty">ماكو منشورات منشورة حاليًا.</p>}</section></section>
     <section id="admin-galleries" className="admin-area"><div className="admin-area-heading"><span>03</span><div><h2>المعارض والصور</h2><p>إدارة صور المربعات والمعارض المتسلسلة في Cloudflare KV.</p></div></div><section className="admin-section"><h3>تقسيمات المعرض الرباعي</h3><p>كل مربع له تصنيف مستقل وصور خاصة به. الصور غير محدودة العدد وتُحفظ في Cloudflare KV، ولا تستبدل منشوراتك الحالية.</p><div className="mosaic-settings">{mosaicSlots.map((slot, index) => <div className="mosaic-admin-slot" key={index}><label>المربع {index + 1} · التصنيف<input value={slot} onChange={(event) => setMosaicSlots((old) => old.map((value, item) => item === index ? event.target.value : value))} placeholder="مثال: شامبو"/></label><label className="file-button"><Upload/> رفع صور للمربع {index + 1}<input type="file" accept="image/jpeg,image/png,image/webp,image/avif" multiple disabled={busy} onChange={(event) => { void uploadGalleryImages(index, event.target.files); event.currentTarget.value = ''; }}/></label><div className="mosaic-admin-images">{mosaicImages[index]?.map((image) => <div key={image.path || image.url}><img src={image.url} alt={image.alt}/><button type="button" onClick={() => void removeGalleryImage(index, image)} disabled={busy}>إزالة</button></div>)}{pendingMosaicImages[index]?.length > 0 && <div className="mosaic-pending"><small>معاينة مختارة (محلية)</small>{pendingMosaicImages[index].map((image) => <div key={image.path}><img src={image.url} alt={image.alt}/><small>{image.alt}</small></div>)}</div>}</div></div>)}</div><button className="cta" disabled={busy} onClick={() => void publishMosaicSlots(mosaicSlots)}>حفظ ونشر التصنيفات الأربعة</button></section>

@@ -483,3 +483,79 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 @media(max-width:600px){.theme-decor-art{object-position:center;opacity:.62}.theme-decor.compact .theme-decor-art{opacity:.76}.brand-seasonal-mark{height:34px}.app.theme-winter .theme-decor-art,.app.theme-ramadan .theme-decor-art{opacity:.56}}
 @media(prefers-reduced-motion:reduce){.theme-decor-art{animation:none!important;transform:none!important;will-change:auto}.theme-decor span{animation:none!important;transform:none!important}.theme-mini-site .avatar-ring{animation:none!important}}
 @media(prefers-reduced-motion:reduce){.app:not(.theme-mini-site) .avatar-ring::before{animation:none!important}}
+
+
+/* EZRA: compact workspace with true, keyboard-operable tab panels. */
+.page.admin-panel{width:min(1100px,calc(100% - 40px));padding-bottom:30px}
+.admin-panel .admin-head{padding:12px 0 8px}
+.admin-panel .admin-head h1{font-size:clamp(22px,3vw,30px)}
+.admin-panel .admin-overview{gap:8px;margin:12px 0}
+.admin-panel .admin-overview>div{padding:9px;border-radius:12px}
+.admin-panel .admin-overview b{font-size:19px}
+.admin-panel .admin-overview span{font-size:11px}
+.admin-section-nav{gap:6px;padding:8px 0;scrollbar-width:none}
+.admin-section-nav::-webkit-scrollbar{display:none}
+.admin-section-nav button{flex:none;min-height:38px;padding:7px 12px;border:1px solid var(--line);border-radius:11px;background:var(--panel);color:var(--muted);font-size:12px;font-weight:700;white-space:nowrap;transition:color .18s,border-color .18s,background .18s,transform .18s}
+.admin-section-nav button:hover{border-color:var(--accent);color:var(--text);transform:translateY(-1px)}
+.admin-section-nav button[aria-selected="true"]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--panel));color:var(--accent);box-shadow:inset 0 -2px var(--accent)}
+.admin-section-nav button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.page.admin-panel[data-active-admin-tab] .admin-area{display:none}
+.page.admin-panel[data-active-admin-tab="themes"] #admin-themes,.page.admin-panel[data-active-admin-tab="publishing"] #admin-publishing,.page.admin-panel[data-active-admin-tab="galleries"] #admin-galleries,.page.admin-panel[data-active-admin-tab="drafts"] #admin-drafts,.page.admin-panel[data-active-admin-tab="activity"] #admin-activity{display:block;animation:admin-panel-enter .22s ease-out both}
+@keyframes admin-panel-enter{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:none}}
+.admin-area{scroll-margin-top:calc(112px + env(safe-area-inset-top));padding-top:14px}
+.admin-area-heading{gap:10px;padding:11px 13px;border-radius:14px}
+.admin-area-heading>span{width:30px;height:30px;font-size:11px}
+.admin-area-heading h2{font-size:18px}
+.admin-area-heading p{font-size:12px;line-height:1.5}
+.admin-area>.admin-section{padding:14px 0}
+.admin-area>.admin-section h3{font-size:15px}
+.admin-panel .admin-row-wrap,.admin-panel .mosaic-admin-slot{padding:10px;margin:8px 0;border-radius:12px}
+.admin-panel .admin-row{gap:7px}
+.admin-panel .admin-row>span{min-width:140px}
+.admin-panel .admin-row button,.admin-panel .admin-row-wrap button,.admin-panel .file-button{min-height:34px;padding:6px 9px;border-radius:9px;font-size:12px}
+.admin-panel .mosaic-settings{gap:8px;margin:10px 0}
+.admin-panel .mosaic-admin-images{gap:7px}
+.admin-panel .mosaic-admin-images>div,.admin-panel .mosaic-pending>div{width:92px}
+.admin-panel .mosaic-admin-images img{width:92px;height:92px}
+.admin-panel .media-row{gap:7px;margin-top:7px}
+.admin-panel .media-row img{width:44px;height:44px}
+.admin-panel .edit-form{margin-top:10px;padding-top:10px}
+.admin-panel .theme-library{grid-template-columns:repeat(4,minmax(0,1fr));gap:9px;margin-top:12px}
+.admin-panel .theme-library-card{padding:8px;border-radius:13px}
+.admin-panel .theme-library-card h3{font-size:13px;margin:7px 0 2px}
+.admin-panel .theme-library-card p{min-height:40px;margin-bottom:7px;font-size:10px;line-height:1.45}
+.admin-panel .theme-card-actions{gap:5px}
+.admin-panel .theme-card-actions button{min-height:34px;padding:5px 4px;font-size:10px}
+.admin-panel .schedule-editor{margin:12px 0;padding:12px;border-radius:13px}
+.admin-panel .schedule-grid{gap:7px;margin:10px 0}
+.admin-panel .schedule-grid fieldset{gap:6px;padding:8px;border-radius:10px}
+.admin-panel .schedule-grid label{font-size:11px}
+.admin-panel .schedule-grid input,.admin-panel .schedule-grid select{padding:7px;font-size:12px}
+.admin-panel .admin-empty{padding:11px;font-size:13px}
+.admin-panel .activity-entry{padding:7px 0;font-size:12px}
+@media(max-width:980px){.page.admin-panel{width:calc(100% - 32px)}.admin-panel .theme-library{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){.page.admin-panel{width:calc(100% - 24px)}.admin-panel .theme-library{grid-template-columns:repeat(2,minmax(0,1fr))}.admin-section-nav{top:calc(60px + env(safe-area-inset-top));margin-inline:-2px;padding:7px 2px}.admin-section-nav button{padding-inline:10px}.admin-panel .admin-overview{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}.admin-panel .admin-overview>div{padding:8px 4px}.admin-panel .admin-overview span{font-size:10px}.admin-panel .admin-overview b{font-size:17px}}
+@media(max-width:380px){.admin-panel .theme-library{grid-template-columns:1fr}.admin-panel .theme-library-card{width:100%;max-width:none}.admin-panel .admin-head h1{font-size:21px}}
+@media(prefers-reduced-motion:reduce){.page.admin-panel[data-active-admin-tab] .admin-area{animation:none!important}}
+
+/* Theme-illustrated like celebration: each particle is a heart carrying a season badge. */
+.like-particle{position:absolute;z-index:5;bottom:14px;display:grid;place-items:center;width:1.15em;height:1.15em;pointer-events:none;color:var(--accent);line-height:1;filter:drop-shadow(0 3px 5px #0005);animation:like-season-flight 1.65s cubic-bezier(.2,.72,.25,1) forwards;will-change:transform,opacity}
+.like-particle-heart{position:absolute;inset:0;width:100%;height:100%;stroke:color-mix(in srgb,var(--text) 30%,currentColor);stroke-width:1.15;filter:drop-shadow(0 1px 2px #0003)}
+.like-particle-sticker{position:relative;z-index:1;margin-top:-.06em;font-family:system-ui,'Apple Color Emoji','Segoe UI Emoji',sans-serif;font-size:.42em;line-height:1;text-shadow:0 1px 2px #0007;filter:drop-shadow(0 1px 1px #0004)}
+.like-tone-1{color:var(--mid,var(--green))}
+.like-flight-0{--like-fly-x:-42px;--like-turn:-30deg}.like-flight-1{--like-fly-x:-14px;--like-turn:22deg}.like-flight-2{--like-fly-x:20px;--like-turn:-18deg}.like-flight-3{--like-fly-x:44px;--like-turn:32deg}
+@keyframes like-season-flight{0%{transform:translate3d(0,10px,0) scale(.38) rotate(-12deg);opacity:0}12%{opacity:1}54%{transform:translate3d(calc(var(--like-fly-x)*.52),-54px,0) scale(1.08) rotate(8deg);opacity:1}100%{transform:translate3d(var(--like-fly-x),-112px,0) scale(.68) rotate(var(--like-turn));opacity:0}}
+.theme-halloween.like-tone-0{color:#fb923c;filter:drop-shadow(0 0 9px #fb923c80)}
+.theme-halloween.like-tone-1{color:#a78bfa;filter:drop-shadow(0 0 9px #a78bfa80)}
+.theme-winter.like-tone-0{color:#b9e6ff}.theme-winter.like-tone-1{color:#f4f8ff}
+.theme-christmas.like-tone-0{color:#d25448}.theme-christmas.like-tone-1{color:#d9b76b}
+.theme-valentines.like-tone-0{color:#a63f5b}.theme-valentines.like-tone-1{color:#e99aa4}
+.theme-spring.like-tone-0,.theme-nowruz.like-tone-0{color:#4e9467}.theme-spring.like-tone-1,.theme-nowruz.like-tone-1{color:#e68ba2}
+.theme-ramadan.like-tone-0,.theme-eid-fitr.like-tone-0{color:#e5c568}.theme-ramadan.like-tone-1,.theme-eid-fitr.like-tone-1{color:#a99ae9}
+.theme-eid-adha.like-tone-0{color:#c58b45}.theme-eid-adha.like-tone-1{color:#477b61}
+.theme-summer.like-tone-0{color:#e88d4b}.theme-summer.like-tone-1{color:#2a9b99}
+.theme-graduation.like-tone-0{color:#d6b65c}.theme-graduation.like-tone-1{color:#e9875e}
+.theme-school.like-tone-0{color:#e6a23c}.theme-school.like-tone-1{color:#3a7991}
+.theme-autumn.like-tone-0{color:#bb603d}.theme-autumn.like-tone-1{color:#d49a43}
+.theme-iraqi-national.like-tone-0{color:#c83b32}.theme-iraqi-national.like-tone-1{color:#2f8057}
+@media(prefers-reduced-motion:reduce){.like-particle{animation:none!important;opacity:0!important;will-change:auto}}
