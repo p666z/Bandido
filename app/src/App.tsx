@@ -537,7 +537,7 @@ function ThemeControlCenter({ db, user }: { db: Firestore; user: User }) {
       const schedules = schedulesFromDates();
       const active = nextMode === 'manual' ? nextTheme : activeScheduledTheme(schedules) || automaticSeasonalTheme();
       const themeUpdatedAt = new Date().toISOString();
-      await setDoc(doc(db, 'settings', 'public'), { globalTheme: active, themeUpdatedAt, officialTheme: seasonalById[active] ? active : null, themeControl: { themeId: active, officialTheme: seasonalById[active] ? active : null, mode: nextMode, schedules, updatedAt: themeUpdatedAt }, updatedAt: themeUpdatedAt, updatedBy: user.uid }, { merge: true });
+      await setDoc(doc(db, 'settings', 'public'), { globalTheme: active, themeUpdatedAt, officialTheme: seasonalById[active] ? active : null, themeControl: { officialTheme: seasonalById[active] ? active : null, mode: nextMode, schedules, updatedAt: themeUpdatedAt }, updatedAt: themeUpdatedAt, updatedBy: user.uid }, { merge: true });
       setSelectedTheme(active); setMode(nextMode); setMessage(`تم تفعيل «${ALL_THEMES.find((item) => item.id === active)?.label || active}» للجميع عبر Firestore.`);
     } catch { setMessage('تعذر حفظ إعداد الثيم.'); }
   };
