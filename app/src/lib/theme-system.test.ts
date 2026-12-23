@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
-import { activeScheduledTheme, automaticSeasonalTheme, getBaghdadDate, resolveTheme, shouldApplyPublishedTheme, type ThemeSchedule } from './theme-system';
+import { ALL_THEMES, activeScheduledTheme, automaticSeasonalTheme, getBaghdadDate, isValidTheme, resolveTheme, shouldApplyPublishedTheme, type ThemeSchedule } from './theme-system';
 
 const schedule = (themeId: string, priority: number, start: string, end: string): ThemeSchedule => ({
   id: `${themeId}-${priority}`, themeId, priority, start, end, calendar: 'hijri', confirmedByAdmin: true,
 });
 
 describe('theme calendar and global resolution', () => {
+  it('keeps basic and seasonal themes in one selectable catalogue', () => {
+    expect(ALL_THEMES).toHaveLength(18);
+    expect(ALL_THEMES.filter((theme) => theme.category === 'basic').map((theme) => theme.id)).toEqual(['signature', 'minimal', 'heritage']);
+    expect(ALL_THEMES.filter((theme) => theme.category === 'occasion')).toHaveLength(15);
+    for (const theme of ALL_THEMES) expect(isValidTheme(theme.id)).toBe(true);
+  });
+
   it('uses Asia/Baghdad day rather than the browser-local calendar day', () => {
     const instant = new Date('2026-12-29T21:30:00.000Z');
     expect(getBaghdadDate(instant)).toEqual({ year: 2026, month: 12, day: 30 });

@@ -53,6 +53,13 @@ export const SEASONAL_THEMES: readonly SeasonalTheme[] = [
   { id: 'iraqi-national', label: 'اليوم الوطني العراقي', english: 'Iraqi National Day', description: 'أفق مدني بغدادي وطابوق هندسي ولمسات دقيقة من ألوان العلم.', mark: '≋', motifs: ['≋', '▰', '⌒', '✦'], visual: 'civic', palette: { bg: '#f4efe4', panel: '#fffaf0', line: '#d5a85a55', text: '#1f2724', muted: '#5c605b', accent: '#c83b32', onAccent: '#fff', mid: '#d5a85a', red: '#c83b32', green: '#2f6b4f' } },
 ];
 
+export const ALL_THEMES = [
+  { id: 'signature', label: 'Signature', english: 'Signature', description: 'الهوية الأساسية الأصلية للموقع.', category: 'basic' },
+  { id: 'minimal', label: 'Minimal', english: 'Minimal', description: 'مظهر بسيط ونظيف يركّز على المحتوى.', category: 'basic' },
+  { id: 'heritage', label: 'Heritage', english: 'Heritage', description: 'هوية مستوحاة من ألوان وإرث العراق.', category: 'basic' },
+  ...SEASONAL_THEMES.map((item) => ({ id: item.id, label: item.label, english: item.english, description: item.description, category: 'occasion' as const })),
+];
+
 export const seasonalById = Object.fromEntries(SEASONAL_THEMES.map((item) => [item.id, item])) as Record<string, SeasonalTheme>;
 export const isValidTheme = (id: unknown): id is string => typeof id === 'string' && (BASE_THEMES.some(([base]) => base === id) || Boolean(seasonalById[id]));
 
