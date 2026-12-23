@@ -600,14 +600,9 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   const [editing, setEditing] = useState<Post | null>(null);
   const [message, setMessage] = useState('');
   const [busy, setBusy] = useState(false);
-  const [activeAdminTab, setActiveAdminTab] = useState<AdminTabId>(() => {
-    const requested = window.location.hash.replace(/^#admin-/, '');
-    return ADMIN_TABS.some((tab) => tab.id === requested) ? requested as AdminTabId : 'themes';
-  });
+  const [activeAdminTab, setActiveAdminTab] = useState<AdminTabId>('themes');
   const activateAdminTab = (id: AdminTabId) => {
     setActiveAdminTab(id);
-    const url = new URL(window.location.href); url.hash = `admin-${id}`;
-    window.history.replaceState(null, '', url);
     window.requestAnimationFrame(() => document.getElementById(`admin-${id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }));
   };
   useEffect(() => {
