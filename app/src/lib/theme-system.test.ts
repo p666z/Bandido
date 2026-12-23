@@ -36,9 +36,9 @@ describe('theme calendar and global resolution', () => {
     expect(resolveTheme({ mode: 'auto', schedules }, now)).toBe('eid-fitr');
   });
 
-  it('uses the manager-published global theme in manual mode, ignoring a stale official value', () => {
-    expect(resolveTheme({ mode: 'manual', globalTheme: 'halloween', officialTheme: 'ramadan' }, new Date('2027-03-11T12:00:00+03:00'))).toBe('halloween');
-    expect(resolveTheme({ mode: 'manual', globalTheme: 'heritage', officialTheme: 'ramadan' })).toBe('heritage');
+  it('uses the manager-published official theme in manual mode, ignoring a stale global value', () => {
+    expect(resolveTheme({ mode: 'manual', globalTheme: 'halloween', officialTheme: 'ramadan' }, new Date('2027-03-11T12:00:00+03:00'))).toBe('ramadan');
+    expect(resolveTheme({ mode: 'manual', globalTheme: 'heritage', officialTheme: 'ramadan' })).toBe('ramadan');
   });
 
   it('never lets an active event schedule replace a valid manual theme', () => {

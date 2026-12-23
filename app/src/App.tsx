@@ -57,7 +57,7 @@ const themeLikeStickers: Record<string, readonly string[]> = {
 function ThemeDecor({ themeId, compact = false }: { themeId: string; compact?: boolean }) {
   const theme = seasonalById[themeId];
   if (!theme) return null;
-  return <div className={`theme-decor theme-decor-${theme.visual} theme-decor-${theme.id}${compact ? ' compact' : ''}`} aria-hidden="true"><img className="theme-decor-art" src={`${import.meta.env.BASE_URL}themes/${theme.id}/ornament.svg`} alt="" draggable="false"/></div>;
+  return <div className={`theme-decor theme-decor-${theme.visual} theme-decor-${theme.id}${compact ? ' compact' : ''}`} aria-hidden="true"><img className="theme-decor-art" src={`${import.meta.env.BASE_URL}themes/${theme.id}/ornament.svg`} alt="" draggable="false" onError={(event) => { event.currentTarget.hidden = true; }}/><div className="theme-decor-fallback" aria-hidden="true">{theme.motifs.join(' ')}</div></div>;
 }
 const logo = `${import.meta.env.BASE_URL}icons/logo.jpg`;
 const verifiedPost: Post = {

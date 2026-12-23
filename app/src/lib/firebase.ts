@@ -1,9 +1,8 @@
 import { initializeApp, getApps, type FirebaseApp } from 'firebase/app';
 import { getAuth, type Auth } from 'firebase/auth';
 import { getFirestore, type Firestore } from 'firebase/firestore';
-import { getStorage, type FirebaseStorage } from 'firebase/storage';
 
-export interface FirebaseRuntime { app: FirebaseApp; auth: Auth; db: Firestore; storage: FirebaseStorage }
+export interface FirebaseRuntime { app: FirebaseApp; auth: Auth; db: Firestore }
 export interface FirebasePublicConfig {
   apiKey: string; authDomain: string; projectId: string; storageBucket: string;
   messagingSenderId: string; appId: string;
@@ -22,7 +21,9 @@ export function getFirebaseRuntime(): Promise<FirebaseRuntime> {
     })
     .then((config) => {
       const app = getApps()[0] ?? initializeApp(config);
-      return { app, auth: getAuth(app), db: getFirestore(app), storage: getStorage(app) };
+      // الصور تُرفع وتُقرأ عبر Worker/KV؛ لا تجعل Firebase Storage الاختياري
+      // شرطاً لتسجيل دخول EZRA أو قراءة Firestore.
+      return { app, auth: getAuth(app), db: getFirestore(app) };
     })
     .catch((error) => { pending = undefined; throw error; });
   return pending;

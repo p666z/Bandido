@@ -97,8 +97,8 @@ export function activeScheduledTheme(schedules: readonly ThemeSchedule[], date =
 export function resolveTheme(settings: { globalTheme?: unknown; officialTheme?: unknown; mode?: unknown; schedules?: readonly ThemeSchedule[] }, date = new Date()): string {
   const scheduled = activeScheduledTheme(settings.schedules || [], date);
   if (settings.mode === 'manual') {
-    if (isValidTheme(settings.globalTheme)) return settings.globalTheme;
     if (isValidTheme(settings.officialTheme)) return settings.officialTheme;
+    if (isValidTheme(settings.globalTheme)) return settings.globalTheme;
     return 'signature';
   }
   return scheduled || automaticSeasonalTheme(date);
