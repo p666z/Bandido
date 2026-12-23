@@ -43,7 +43,7 @@ const seasonalThemes = SEASONAL_THEMES;
 function ThemeDecor({ themeId, compact = false }: { themeId: string; compact?: boolean }) {
   const theme = seasonalById[themeId];
   if (!theme) return null;
-  return <div className={`theme-decor theme-decor-${theme.visual}${compact ? ' compact' : ''}`} aria-hidden="true">{theme.motifs.map((motif, index) => <span key={`${theme.id}-${index}`} className={`motif motif-${index + 1}`}>{motif}</span>)}</div>;
+  return <div className={`theme-decor theme-decor-${theme.visual} theme-decor-${theme.id}${compact ? ' compact' : ''}`} aria-hidden="true"><img className="theme-decor-art" src={`${import.meta.env.BASE_URL}themes/${theme.id}/ornament.svg`} alt="" draggable="false"/></div>;
 }
 const logo = `${import.meta.env.BASE_URL}icons/logo.jpg`;
 const verifiedPost: Post = {
