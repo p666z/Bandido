@@ -876,30 +876,44 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
   };
   const uploadManagedGalleryImages = async (gallery: ManagedGallery, slot: number | null, files: FileList | null) => {
     if (!files?.length) return;
+    const selectedFiles = Array.from(files);
+    const invalidFile = selectedFiles.find((file) => !/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024);
+    if (invalidFile) { setMessage('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.'); return; }
     setBusy(true); setMessage('');
     const pendingKey = slot === null ? 'carousel' : `slot-${slot}`;
-    const previews = Array.from(files).map((file, index) => ({ path: `pending-${gallery.id}-${pendingKey}-${Date.now()}-${index}`, url: URL.createObjectURL(file), alt: file.name }));
+    const previews = selectedFiles.map((file, index) => ({ path: `pending-${gallery.id}-${pendingKey}-${Date.now()}-${index}`, url: URL.createObjectURL(file), alt: file.name }));
     setPendingManagedImages((old) => ({ ...old, [gallery.id]: { ...(old[gallery.id] || {}), [pendingKey]: previews } }));
     const created: GalleryImage[] = [];
+    const appendCreated = () => setManagedGalleryData((old) => {
+      const current = old[gallery.id] || { carousel: [], slots: [[], [], [], []] };
+      return { ...old, [gallery.id]: gallery.kind === 'carousel' ? { ...current, carousel: [...current.carousel, ...created] } : { ...current, slots: current.slots.map((images, index) => index === (slot ?? 0) ? [...images, ...created] : images) } };
+    });
     try {
       const token = await getIdToken(user);
-      for (const file of Array.from(files)) {
-        if (!/^image\/(jpeg|png|webp|avif)$/.test(file.type) || file.size > 15 * 1024 * 1024) throw new Error('الصيغ المدعومة JPEG/PNG/WebP/AVIF وبحجم أقصى 15MB لكل صورة.');
+      for (const file of selectedFiles) {
         const query = `id=${encodeURIComponent(gallery.id)}&kind=${gallery.kind}${gallery.kind === 'mosaic' ? `&slot=${slot ?? 0}` : ''}`;
         const response = await fetch(`${workerUrl}/galleries?${query}`, { method: 'POST', headers: { Authorization: `Bearer ${token}`, 'content-type': file.type, 'x-file-name': encodeURIComponent(file.name) }, body: file });
         const result = await response.json() as { path?: string; url?: string; alt?: string; error?: string };
-        if (!response.ok || !result.path || !result.url) throw new Error(result.error || 'تعذر رفع الصورة إلى KV.');
+        if (!response.ok || !result.path || !result.url) throw new Error(result.error || `تعذر رفع الصورة إلى KV (HTTP ${response.status}).`);
         created.push({ path: result.path, url: result.url, alt: result.alt || file.name });
       }
-      setManagedGalleryData((old) => {
-        const current = old[gallery.id] || { carousel: [], slots: [[], [], [], []] };
-        return { ...old, [gallery.id]: gallery.kind === 'carousel' ? { ...current, carousel: [...current.carousel, ...created] } : { ...current, slots: current.slots.map((images, index) => index === (slot ?? 0) ? [...images, ...created] : images) } };
-      });
+      if (created.length !== selectedFiles.length) throw new Error('اكتمل الطلب دون استلام نتيجة لكل الصور.');
+      appendCreated();
       previews.forEach((image) => URL.revokeObjectURL(image.url));
       setPendingManagedImages((old) => ({ ...old, [gallery.id]: { ...(old[gallery.id] || {}), [pendingKey]: [] } }));
-      await logAdmin(db, user.uid, 'upload-gallery-media', gallery.id);
-      setMessage(`تم رفع ${created.length} صورة إلى «${gallery.title}» في KV.`);
-    } catch (caught) { setMessage(`${created.length ? `تم رفع ${created.length} صورة، ` : ''}${caught instanceof Error ? caught.message : 'تعذر رفع صور المعرض.'} المعاينات المتبقية محلية، أعد المحاولة.`); }
+      let auditSaved = true;
+      try { await logAdmin(db, user.uid, 'upload-gallery-media', gallery.id); } catch { auditSaved = false; }
+      setMessage(`تم رفع ${created.length} صورة إلى «${gallery.title}» في KV.${auditSaved ? '' : ' لكن تعذر تسجيل العملية في سجل الإدارة.'}`);
+    } catch (caught) {
+      if (created.length) {
+        appendCreated();
+        try { await logAdmin(db, user.uid, 'upload-gallery-media-partial', gallery.id); } catch { /* keep the KV result visible even if audit logging fails */ }
+      }
+      previews.forEach((image) => URL.revokeObjectURL(image.url));
+      setPendingManagedImages((old) => ({ ...old, [gallery.id]: { ...(old[gallery.id] || {}), [pendingKey]: [] } }));
+      const detail = caught instanceof Error ? caught.message : 'تعذر رفع صور المعرض.';
+      setMessage(`${created.length ? `تم رفع ${created.length} من ${selectedFiles.length} صور. ` : `لم تُرفع أي صورة (0 من ${selectedFiles.length}). `}${detail} أعد اختيار الصور التي لم تُرفع.`);
+    }
     finally { setBusy(false); }
   };
   const removeManagedGalleryImage = async (gallery: ManagedGallery, image: GalleryImage, slot: number | null) => {

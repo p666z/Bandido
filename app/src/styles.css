@@ -559,3 +559,28 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .theme-autumn.like-tone-0{color:#bb603d}.theme-autumn.like-tone-1{color:#d49a43}
 .theme-iraqi-national.like-tone-0{color:#c83b32}.theme-iraqi-national.like-tone-1{color:#2f8057}
 @media(prefers-reduced-motion:reduce){.like-particle{animation:none!important;opacity:0!important;will-change:auto}}
+
+/* illustrated sticker themes */
+.app.theme-halloween .theme-decor span,.app.theme-christmas .theme-decor span,.app.theme-ramadan .theme-decor span,.app.theme-autumn .theme-decor span{display:none}
+.app.theme-halloween .theme-decor-art,.app.theme-christmas .theme-decor-art,.app.theme-ramadan .theme-decor-art,.app.theme-autumn .theme-decor-art{opacity:1;animation:none;transform:none}
+.app.theme-halloween .brand-seasonal-mark::before,.app.theme-christmas .brand-seasonal-mark::before,.app.theme-ramadan .brand-seasonal-mark::before,.app.theme-autumn .brand-seasonal-mark::before,.app.theme-halloween .brand-seasonal-mark::after,.app.theme-christmas .brand-seasonal-mark::after,.app.theme-ramadan .brand-seasonal-mark::after,.app.theme-autumn .brand-seasonal-mark::after{display:none}
+.app.theme-halloween .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/halloween/logo.svg') center/contain no-repeat}
+.app.theme-christmas .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/christmas/logo.svg') center/contain no-repeat}
+.app.theme-ramadan .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/ramadan/logo.svg') center/contain no-repeat}
+.app.theme-autumn .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/autumn/logo.svg') center/contain no-repeat}
+
+/* illustrated sticker themes */
+.app.theme-new-year .theme-decor span,.app.theme-winter .theme-decor span,.app.theme-valentines .theme-decor span,.app.theme-spring .theme-decor span,.app.theme-nowruz .theme-decor span,.app.theme-eid-fitr .theme-decor span,.app.theme-eid-adha .theme-decor span,.app.theme-summer .theme-decor span,.app.theme-graduation .theme-decor span,.app.theme-school .theme-decor span,.app.theme-iraqi-national .theme-decor span{display:none}
+.app.theme-new-year .theme-decor-art,.app.theme-winter .theme-decor-art,.app.theme-valentines .theme-decor-art,.app.theme-spring .theme-decor-art,.app.theme-nowruz .theme-decor-art,.app.theme-eid-fitr .theme-decor-art,.app.theme-eid-adha .theme-decor-art,.app.theme-summer .theme-decor-art,.app.theme-graduation .theme-decor-art,.app.theme-school .theme-decor-art,.app.theme-iraqi-national .theme-decor-art{opacity:1;animation:none;transform:none}
+.app.theme-new-year .brand-seasonal-mark::before,.app.theme-winter .brand-seasonal-mark::before,.app.theme-valentines .brand-seasonal-mark::before,.app.theme-spring .brand-seasonal-mark::before,.app.theme-nowruz .brand-seasonal-mark::before,.app.theme-eid-fitr .brand-seasonal-mark::before,.app.theme-eid-adha .brand-seasonal-mark::before,.app.theme-summer .brand-seasonal-mark::before,.app.theme-graduation .brand-seasonal-mark::before,.app.theme-school .brand-seasonal-mark::before,.app.theme-iraqi-national .brand-seasonal-mark::before,.app.theme-new-year .brand-seasonal-mark::after,.app.theme-winter .brand-seasonal-mark::after,.app.theme-valentines .brand-seasonal-mark::after,.app.theme-spring .brand-seasonal-mark::after,.app.theme-nowruz .brand-seasonal-mark::after,.app.theme-eid-fitr .brand-seasonal-mark::after,.app.theme-eid-adha .brand-seasonal-mark::after,.app.theme-summer .brand-seasonal-mark::after,.app.theme-graduation .brand-seasonal-mark::after,.app.theme-school .brand-seasonal-mark::after,.app.theme-iraqi-national .brand-seasonal-mark::after{display:none}
+.app.theme-new-year .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/new-year/logo.svg') center/contain no-repeat}
+.app.theme-winter .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/winter/logo.svg') center/contain no-repeat}
+.app.theme-valentines .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/valentines/logo.svg') center/contain no-repeat}
+.app.theme-spring .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/spring/logo.svg') center/contain no-repeat}
+.app.theme-nowruz .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/nowruz/logo.svg') center/contain no-repeat}
+.app.theme-eid-fitr .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/eid-fitr/logo.svg') center/contain no-repeat}
+.app.theme-eid-adha .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/eid-adha/logo.svg') center/contain no-repeat}
+.app.theme-summer .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/summer/logo.svg') center/contain no-repeat}
+.app.theme-graduation .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/graduation/logo.svg') center/contain no-repeat}
+.app.theme-school .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/school/logo.svg') center/contain no-repeat}
+.app.theme-iraqi-national .brand-seasonal-mark{width:140px;height:54px;font-size:0;background:url('/themes/iraqi-national/logo.svg') center/contain no-repeat}

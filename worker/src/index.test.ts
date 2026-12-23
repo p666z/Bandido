@@ -106,6 +106,45 @@ describe('Cloudflare Worker API', () => {
     expect(response.status).toBe(401);
   });
 
+  it('stores an authorized new carousel gallery image in KV and returns its public path', async () => {
+    const pair = await crypto.subtle.generateKey({ name: 'RSASSA-PKCS1-v1_5', modulusLength: 2048, publicExponent: new Uint8Array([1, 0, 1]), hash: 'SHA-256' }, true, ['sign', 'verify']) as CryptoKeyPair;
+    const jwk = { ...await crypto.subtle.exportKey('jwk', pair.publicKey), kid: 'unit-test-key' };
+    const base64url = (value: Uint8Array) => btoa(String.fromCharCode(...value)).replace(/=/g, '').replace(/\+/g, '-').replace(/\//g, '_');
+    const encodeJson = (value: unknown) => base64url(new TextEncoder().encode(JSON.stringify(value)));
+    const unsigned = `${encodeJson({ alg: 'RS256', typ: 'JWT', kid: 'unit-test-key' })}.${encodeJson({ aud: 'bandido-cfaea', iss: 'https://securetoken.google.com/bandido-cfaea', sub: 'ezra-admin', exp: Math.floor(Date.now() / 1000) + 3600, admin: true, username: 'ezra' })}`;
+    const signature = new Uint8Array(await crypto.subtle.sign('RSASSA-PKCS1-v1_5', pair.privateKey, new TextEncoder().encode(unsigned)));
+    const token = `${unsigned}.${base64url(signature)}`;
+    const savedFetch = globalThis.fetch;
+    let stored: { key: string; bytes: number[]; metadata?: Record<string, unknown> } | undefined;
+    globalThis.fetch = async (input) => {
+      const url = new URL(input instanceof Request ? input.url : String(input));
+      if (url.hostname === 'www.googleapis.com' && url.pathname.endsWith('/securetoken@system.gserviceaccount.com')) return Response.json({ keys: [jwk] });
+      throw new Error(`Unexpected mocked request: ${url.origin}${url.pathname}`);
+    };
+    const env: Env = { ...configured, BANDIDO_IMAGES: {
+      ...testKv,
+      put: async (key, value, options) => {
+        if (!(value instanceof ArrayBuffer)) throw new Error('Expected the Worker to write image bytes as an ArrayBuffer.');
+        const bytes = new Uint8Array(value);
+        stored = { key, bytes: Array.from(bytes), metadata: options?.metadata };
+      },
+    } };
+    try {
+      const response = await worker.fetch(new Request('https://worker.test/galleries?id=g-test-gallery-2026&kind=carousel', {
+        method: 'POST', headers: { Origin: origin, Authorization: `Bearer ${token}`, 'content-type': 'image/jpeg', 'x-file-name': encodeURIComponent('test-عراقي.jpg') },
+        body: new Uint8Array([0xff, 0xd8, 0xff, 0xe0]),
+      }), env);
+      expect(response.status).toBe(201);
+      const result = await response.json() as { path: string; url: string; alt: string };
+      expect(result.path).toMatch(/^galleries\/g-test-gallery-2026\/carousel\//);
+      expect(result.url).toContain(encodeURIComponent(result.path));
+      expect(result.alt).toBe('test-عراقي.jpg');
+      expect(stored?.key).toBe(result.path);
+      expect(stored?.bytes).toEqual([0xff, 0xd8, 0xff, 0xe0]);
+      expect(stored?.metadata).toMatchObject({ contentType: 'image/jpeg', alt: 'test-عراقي.jpg' });
+    } finally { globalThis.fetch = savedFetch; }
+  });
+
   it('does not expose admin setup when the service-account backend is missing', async () => {
     const response = await worker.fetch(new Request('https://worker.test/admin/login', {
       method: 'POST', headers: { Origin: origin, 'content-type': 'application/json' }, body: JSON.stringify({ username: 'ezra', password: 'a long master password' }),
