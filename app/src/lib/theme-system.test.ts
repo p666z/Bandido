@@ -41,6 +41,18 @@ describe('theme calendar and global resolution', () => {
     expect(resolveTheme({ mode: 'manual', globalTheme: 'heritage', officialTheme: 'ramadan' })).toBe('heritage');
   });
 
+  it('never lets an active event schedule replace a valid manual theme', () => {
+    const now = new Date('2027-03-11T12:00:00+03:00');
+    const schedules = [schedule('eid-fitr', 100, '2027-03-10T00:00:00+03:00', '2027-03-12T23:59:59+03:00')];
+    expect(resolveTheme({ mode: 'manual', globalTheme: 'minimal', schedules }, now)).toBe('minimal');
+  });
+
+  it('does not fall back to an automatic occasion when manual theme data is invalid', () => {
+    const now = new Date('2027-03-11T12:00:00+03:00');
+    const schedules = [schedule('eid-fitr', 100, '2027-03-10T00:00:00+03:00', '2027-03-12T23:59:59+03:00')];
+    expect(resolveTheme({ mode: 'manual', globalTheme: 'unknown-theme', schedules }, now)).toBe('signature');
+  });
+
   it('reapplies the same theme when the manager republishes it with a fresh version', () => {
     expect(shouldApplyPublishedTheme('ramadan', 'v1', 'ramadan', 'v2')).toBe(true);
     expect(shouldApplyPublishedTheme('ramadan', 'v1', 'ramadan', 'v1')).toBe(false);

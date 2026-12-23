@@ -99,6 +99,7 @@ export function resolveTheme(settings: { globalTheme?: unknown; officialTheme?: 
   if (settings.mode === 'manual') {
     if (isValidTheme(settings.globalTheme)) return settings.globalTheme;
     if (isValidTheme(settings.officialTheme)) return settings.officialTheme;
+    return 'signature';
   }
   return scheduled || automaticSeasonalTheme(date);
 }

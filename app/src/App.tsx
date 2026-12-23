@@ -110,7 +110,7 @@ function App() {
   const location = useLocation();
   const [posts, setPosts] = useState<Post[]>([]);
   const [globalTheme, setGlobalTheme] = useState('signature');
-  const [autoThemeMode, setAutoThemeMode] = useState(true);
+  const [autoThemeMode, setAutoThemeMode] = useState(false);
   const [themeSchedules, setThemeSchedules] = useState<ThemeSchedule[]>([]);
   const previousGlobalTheme = useRef<string | null>(null);
   const previousThemeUpdate = useRef('');
@@ -495,7 +495,9 @@ function ThemeControlCenter({ db, user }: { db: Firestore; user: User }) {
     const stop = onSnapshot(doc(db, 'settings', 'public'), (snapshot) => {
       const data = snapshot.data() || {};
       const control = data.themeControl as { themeId?: unknown; officialTheme?: unknown; mode?: unknown; schedules?: unknown } | undefined;
-      const nextMode = control?.mode === 'manual' || control?.mode === 'auto' ? control.mode : 'auto';
+      const nextMode: 'manual' | 'auto' = control?.mode === 'manual' || control?.mode === 'auto'
+        ? control.mode
+        : isValidTheme(data.globalTheme) ? 'manual' : 'auto';
       setMode(nextMode);
       if (Array.isArray(control?.schedules)) {
         setEventSchedules((current) => {
@@ -512,7 +514,7 @@ function ThemeControlCenter({ db, user }: { db: Firestore; user: User }) {
       }
       const active = activeScheduledTheme(Array.isArray(control?.schedules) ? control.schedules as ThemeSchedule[] : []) || automaticSeasonalTheme();
       const savedTheme = isValidTheme(data.globalTheme) ? data.globalTheme : isValidTheme(control?.themeId) ? control.themeId : control?.officialTheme;
-      setSelectedTheme(nextMode === 'manual' && isValidTheme(savedTheme) ? savedTheme : active);
+      setSelectedTheme(nextMode === 'manual' ? (isValidTheme(savedTheme) ? savedTheme : 'signature') : active);
     }, () => setMessage('تعذر قراءة إعدادات الثيم من Firestore.'));
     return stop;
   }, [db]);
