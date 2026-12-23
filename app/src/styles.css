@@ -23,6 +23,7 @@ img { max-width: 100%; }
 
 /* ---------- themes ---------- */
 .app {
+  position: relative;
   min-height: 100vh;
   overflow: clip;
   color: var(--text);
@@ -380,7 +381,7 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .app.theme-summer .avatar{transform:rotate(4deg)}
 .app.theme-school .avatar-ring{border-radius:22px}.app.theme-school .avatar{border-radius:18px}
 .app.theme-halloween .avatar-ring{filter:drop-shadow(0 0 16px #c77cff4a)}
-.theme-decor{position:fixed;z-index:1;inset:0;pointer-events:none;overflow:hidden;opacity:.3;contain:paint}
+.theme-decor{position:absolute;z-index:1;inset:0;pointer-events:none;overflow:hidden;opacity:.3;contain:paint}
 .theme-decor span{position:absolute;display:grid;place-items:center;color:var(--accent);font-family:serif;font-size:clamp(22px,4vw,48px);text-shadow:0 5px 18px color-mix(in srgb,var(--accent) 35%,transparent);animation:seasonal-float 9s ease-in-out infinite}
 .theme-decor .motif-1{top:11%;inset-inline-end:7%;font-size:clamp(24px,5vw,54px)}.theme-decor .motif-2{top:36%;inset-inline-start:5%;animation-delay:-2.4s}.theme-decor .motif-3{bottom:20%;inset-inline-end:9%;animation-delay:-4.8s}.theme-decor .motif-4{bottom:8%;inset-inline-start:15%;animation-delay:-6.7s}
 .theme-decor-celestial span{filter:drop-shadow(0 0 12px #f3c96988);animation-name:star-glint}.theme-decor-ice span{color:#5ca3bb;text-shadow:0 0 20px #fff;animation-name:snow-drift}.theme-decor-ornate span{animation-name:garland-sway}.theme-decor-soft span{filter:drop-shadow(0 8px 6px #0004);animation-name:petal-drift}.theme-decor-botanical span,.theme-decor-foliage span{animation-name:leaf-drift}.theme-decor-geometric span,.theme-decor-arch span{animation-name:ornament-turn}.theme-decor-lantern span{filter:drop-shadow(0 0 16px #e5c56899);animation-name:lantern-sway}.theme-decor-festive span{animation-name:confetti-fall}.theme-decor-coastal span{animation-name:wave-rock}.theme-decor-laurel span{animation-name:laurel-rise}.theme-decor-paper span{animation-name:paper-hover}.theme-decor-nocturne span{filter:drop-shadow(0 0 14px #f28a4599);animation-name:spooky-drift}.theme-decor-national span{animation-name:flag-wave}
@@ -431,8 +432,8 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 
 
 /* Original, theme-specific SVG identity layer. Art remains behind content and never intercepts input. */
-.theme-decor{opacity:1}
-.theme-decor-art{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:center;opacity:.72;pointer-events:none;user-select:none;animation:theme-art-breathe 22s ease-in-out infinite;will-change:transform,opacity}
+.theme-decor{opacity:.54}
+.theme-decor-art{position:absolute;inset:0;width:100%;height:100%;object-fit:fill;object-position:center top;opacity:.72;pointer-events:none;user-select:none;animation:theme-art-breathe 22s ease-in-out infinite;will-change:transform,opacity}
 .theme-decor.compact{opacity:1}
 .theme-decor.compact .theme-decor-art{opacity:.82;animation:none}
 .theme-decor-new-year .theme-decor-art,.theme-decor-graduation .theme-decor-art{animation-name:theme-art-glimmer;animation-duration:18s}
