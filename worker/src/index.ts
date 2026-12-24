@@ -399,8 +399,8 @@ export default {
       const id = galleryId(url.searchParams.get('id'));
       const kind = galleryKind(url.searchParams.get('kind'));
       const selectedSlot = gallerySlot(url.searchParams.get('slot'), kind === 'bloom' ? 7 : 3);
-      if (!id || !kind || (kind !== 'carousel' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
       if (request.method === 'DELETE' && url.searchParams.get('all') === '1') {
+        if (!id || !kind) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
         if (!/^g-[0-9]{8,}-[A-Za-z0-9_-]{8,80}$/.test(id)) return json({ error: 'managed_gallery_only' }, 403, allowedOrigin);
         let cursor: string | undefined;
         let deleted = 0;
@@ -412,6 +412,7 @@ export default {
         } while (cursor);
         return json({ ok: true, deleted }, 200, allowedOrigin);
       }
+      if (!id || !kind || (kind !== 'carousel' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
       if (request.method === 'POST') {
         const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() || '';
         const size = Number(request.headers.get('content-length') || 0);

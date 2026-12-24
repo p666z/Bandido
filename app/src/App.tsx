@@ -907,15 +907,20 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     setBusy(true); setMessage('');
     try {
       const token = await getIdToken(user);
-      const response = await fetch(`${workerUrl}/galleries?id=${encodeURIComponent(gallery.id)}&kind=${gallery.kind}&all=1`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      const result = await response.json().catch(() => ({})) as { error?: string; deleted?: number };
-      if (!response.ok) throw new Error(result.error || 'تعذر حذف صور المعرض من KV.');
+      const galleryData = managedGalleryData[gallery.id] || { carousel: [], slots: [] };
+      const images = gallery.kind === 'carousel' ? galleryData.carousel.map((image) => ({ image, slot: null })) : galleryData.slots.flatMap((slotImages, slot) => slotImages.map((image) => ({ image, slot })));
+      for (const { image, slot } of images) {
+        if (!image.path) continue;
+        const response = await fetch(`${workerUrl}/galleries?id=${encodeURIComponent(gallery.id)}&kind=${gallery.kind}${slot === null ? '' : `&slot=${slot}`}&key=${encodeURIComponent(image.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        const result = await response.json().catch(() => ({})) as { error?: string };
+        if (!response.ok) throw new Error(result.error || 'تعذر حذف صورة من KV.');
+      }
       const galleries = managedGalleries.filter((item) => item.id !== gallery.id);
       await setDoc(doc(db, 'settings', 'public'), { galleries, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
       setManagedGalleries(galleries);
       setManagedGalleryData((old) => { const next = { ...old }; delete next[gallery.id]; return next; });
       await logAdmin(db, user.uid, 'delete-gallery', gallery.id);
-      setMessage(`تم حذف «${gallery.title}» بالكامل${typeof result.deleted === 'number' ? ` وحذف ${result.deleted} صورة من KV` : ''}.`);
+      setMessage(`تم حذف «${gallery.title}» بالكامل وحذف ${images.length} صورة من KV.`);
     } catch (caught) { setMessage(caught instanceof Error ? `تعذر حذف المعرض: ${caught.message}` : 'تعذر حذف المعرض بالكامل.'); }
     finally { setBusy(false); }
   };
