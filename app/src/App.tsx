@@ -641,7 +641,8 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     const stopSettings = onSnapshot(doc(db, 'settings', 'public'), (snapshot) => {
       const settings = snapshot.data() || {};
       if (Array.isArray(settings.mosaicSlots) && settings.mosaicSlots.length === 4 && settings.mosaicSlots.every((item: unknown) => typeof item === 'string')) setMosaicSlots(settings.mosaicSlots as string[]);
-      const nextGalleries = Array.isArray(settings.galleries) ? settings.galleries.filter((item: unknown): item is ManagedGallery => Boolean(item && typeof item === 'object' && typeof (item as ManagedGallery).id === 'string' && typeof (item as ManagedGallery).title === 'string' && ((item as ManagedGallery).kind === 'mosaic' || (item as ManagedGallery).kind === 'carousel' || (item as ManagedGallery).kind === 'bloom'))) : [];
+      const rawGalleries = Array.isArray(settings.galleries) ? settings.galleries.filter((item: unknown): item is ManagedGallery => Boolean(item && typeof item === 'object' && typeof (item as ManagedGallery).id === 'string' && typeof (item as ManagedGallery).title === 'string' && ((item as ManagedGallery).kind === 'mosaic' || (item as ManagedGallery).kind === 'carousel' || (item as ManagedGallery).kind === 'bloom'))) : [];
+      const nextGalleries = [...new Map(rawGalleries.map((item) => [item.id, item])).values()];
       setManagedGalleries(nextGalleries);
       void Promise.all(nextGalleries.map(async (gallery) => [gallery.id, await loadManagedGallery(workerUrl, gallery)] as const)).then((loaded) => setManagedGalleryData(Object.fromEntries(loaded))).catch(() => setMessage('تعذر تحميل صور المعارض الجديدة من KV.'));
     });
@@ -885,7 +886,7 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     try {
       const entry: ManagedGallery = { id: `g-${Date.now()}-${crypto.randomUUID().slice(0, 12)}`, title: titleValue, kind: newGalleryKind, ...(newGalleryKind === 'mosaic' ? { slotTitles: ['القسم الأول', 'القسم الثاني', 'القسم الثالث', 'القسم الرابع'] } : {}), ...(newGalleryKind === 'bloom' ? { displaySize: 'medium', position: 'after-gallery', sections: ['واكس', 'شامبو', 'عطور', 'العناية', 'إكسسوارات'].map((category, index) => ({ id: `b${index + 1}`, title: category, category, on: true })) } : {}), createdAt: new Date().toISOString() };
       await setDoc(doc(db, 'settings', 'public'), { galleries: arrayUnion(entry), updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
-      setManagedGalleries((old) => [...old, entry]);
+      setManagedGalleries((old) => old.some((item) => item.id === entry.id) ? old : [...old, entry]);
       setManagedGalleryData((old) => ({ ...old, [entry.id]: { carousel: [], slots: Array.from({ length: entry.kind === 'bloom' ? 8 : 4 }, () => []) } }));
       setNewGalleryTitle('');
       await logAdmin(db, user.uid, 'create-gallery', entry.id);
