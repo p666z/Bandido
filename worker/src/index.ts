@@ -244,7 +244,7 @@ async function addInteraction(env: Env, kind: 'like' | 'view', postId: string, u
     return { liked: false, changed: true };
   }
   if (kind === 'like') {
-    if (STATIC_INSTAGRAM_POST_IDS.has(postId)) {
+    if (STATIC_INSTAGRAM_POST_IDS.has(postId) || postId.startsWith('gallery_')) {
       // Verified static Instagram records are published by the source import.
     } else {
     const post = await firestore(env, `posts/${encodeURIComponent(postId)}`);

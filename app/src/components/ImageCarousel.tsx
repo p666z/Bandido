@@ -270,7 +270,7 @@ export function ImageCarousel({ images }: { images: GalleryImage[] }) {
         </div>
         <section className="lightbox-details" aria-label="معلومات المنشور">
           <span className="eyebrow">تفاصيل المنشور</span>
-          <h2>{images[index].title || images[index].alt || 'صورة BANDIDO'}</h2>
+          <h2>{images[index].title || 'صورة من المعرض'}</h2>
           {images[index].date && <time>{images[index].date}</time>}
           {images[index].description && <p>{images[index].description}</p>}
           {images[index].prompt && <p>{images[index].prompt}</p>}
