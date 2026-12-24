@@ -415,6 +415,7 @@ footer small { margin-top: 8px; font-size: 12px; opacity: .8; }
 .theme-preview-panel .theme-mini-site{width:min(100%,300px);justify-self:center;align-self:center}
 @media(max-width:760px){.theme-preview-panel{inset:12px;top:auto;left:auto;transform:none;width:auto;height:auto;max-height:calc(100dvh - 24px);grid-template-columns:1fr;grid-template-rows:auto auto;align-content:start;overflow:auto;padding:20px}.theme-preview-panel .lightbox-close{position:absolute}.theme-preview-panel .theme-mini-site{width:min(100%,300px);justify-self:center}}
 .app > .theme-preview-panel{position:fixed!important}
+.admin-area:has(.theme-preview-panel){transform:none!important}
 
 .schedule-grid select{width:100%;min-width:0;padding:8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--text)}
 .schedule-grid input:focus-visible,.schedule-grid select:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
