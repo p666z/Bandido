@@ -37,7 +37,7 @@ type ManagedGalleryKind = 'mosaic' | 'carousel' | 'bloom';
 type BloomDisplaySize = 'compact' | 'medium' | 'large';
 type BloomPosition = 'after-gallery' | 'before-posts';
 interface BloomSection { id: string; title: string; category: string; on: boolean; }
-interface ManagedGallery { id: string; title: string; kind: ManagedGalleryKind; slotTitles?: string[]; sections?: BloomSection[]; displaySize?: BloomDisplaySize; position?: BloomPosition; createdAt?: string; }
+interface ManagedGallery { id: string; title: string; kind: ManagedGalleryKind; slotTitles?: string[]; sections?: BloomSection[]; displaySize?: BloomDisplaySize; position?: BloomPosition; createdAt?: string; externalMedia?: Array<GalleryImage & { slot?: number; storage?: 'catbox' }> }
 interface ManagedGalleryData { carousel: GalleryImage[]; slots: GalleryImage[][]; }
 type ThemeScheduleInput = { start: string; end: string; priority: number; calendar: 'hijri' | 'gregorian' };
 const defaultSchedulePriority = (id: string) => id === 'ramadan' ? 20 : id === 'eid-fitr' || id === 'eid-adha' ? 30 : 10;
@@ -101,11 +101,12 @@ async function logAdmin(db: Firestore, uid: string, action: string, postId?: str
   } catch { /* activity audit must not make the primary action fail */ }
 }
 async function loadManagedGallery(workerUrl: string, gallery: ManagedGallery): Promise<ManagedGalleryData> {
+  const external = gallery.externalMedia || [];
   if (gallery.kind === 'carousel') {
     const response = await fetch(`${workerUrl}/galleries?id=${encodeURIComponent(gallery.id)}&kind=carousel`, { cache: 'no-store' });
     if (!response.ok) throw new Error('gallery_load_failed');
     const payload = await response.json() as { items?: unknown };
-    return { carousel: Array.isArray(payload.items) ? payload.items as GalleryImage[] : [], slots: [[], [], [], []] };
+    return { carousel: [...(Array.isArray(payload.items) ? payload.items as GalleryImage[] : []), ...external], slots: [[], [], [], []] };
   }
   const slotCount = gallery.kind === 'bloom' ? 8 : 4;
   const results = await Promise.all(Array.from({ length: slotCount }, async (_, slot) => {
@@ -114,7 +115,7 @@ async function loadManagedGallery(workerUrl: string, gallery: ManagedGallery): P
     const payload = await response.json() as { items?: unknown };
     return Array.isArray(payload.items) ? payload.items as GalleryImage[] : [];
   }));
-  return { carousel: [], slots: results };
+  return { carousel: [], slots: results.map((images, slot) => [...images, ...external.filter((image) => image.slot === slot)]) };
 }
 
 function App() {
@@ -970,7 +971,7 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
       const galleryData = managedGalleryData[gallery.id] || { carousel: [], slots: [] };
       const images = gallery.kind === 'carousel' ? galleryData.carousel.map((image) => ({ image, slot: null })) : galleryData.slots.flatMap((slotImages, slot) => slotImages.map((image) => ({ image, slot })));
       for (const { image, slot } of images) {
-        if (!image.path) continue;
+        if (!image.path || image.path.startsWith('https://')) continue;
         const response = await fetch(`${workerUrl}/galleries?id=${encodeURIComponent(gallery.id)}&kind=${gallery.kind}${slot === null ? '' : `&slot=${slot}`}&key=${encodeURIComponent(image.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
         const result = await response.json().catch(() => ({})) as { error?: string };
         if (!response.ok) throw new Error(result.error || 'تعذر حذف صورة من KV.');
@@ -994,6 +995,7 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     const previews = selectedFiles.map((file, index) => ({ path: `pending-${gallery.id}-${pendingKey}-${Date.now()}-${index}`, url: URL.createObjectURL(file), alt: file.name }));
     setPendingManagedImages((old) => ({ ...old, [gallery.id]: { ...(old[gallery.id] || {}), [pendingKey]: previews } }));
     const created: GalleryImage[] = [];
+    const externalCreated: Array<GalleryImage & { slot?: number; storage: 'catbox' }> = [];
     const appendCreated = () => setManagedGalleryData((old) => {
       const current = old[gallery.id] || { carousel: [], slots: Array.from({ length: gallery.kind === 'bloom' ? 8 : 4 }, () => []) };
       return { ...old, [gallery.id]: gallery.kind === 'carousel' ? { ...current, carousel: [...current.carousel, ...created] } : { ...current, slots: current.slots.map((images, index) => index === (slot ?? 0) ? [...images, ...created] : images) } };
@@ -1014,17 +1016,23 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
           }
         }
         if (!response) throw new Error(lastError instanceof TypeError ? 'تعذر الاتصال بخدمة رفع الصور. تحقق من الاتصال ثم أعد المحاولة.' : 'تعذر الاتصال بخدمة رفع الصور.');
-        const result = await response.json().catch(() => ({})) as { path?: string; url?: string; alt?: string; error?: string };
+        const result = await response.json().catch(() => ({})) as { path?: string; url?: string; alt?: string; storage?: 'kv' | 'catbox'; error?: string };
         if (!response.ok || !result.path || !result.url) throw new Error(result.error || `تعذر رفع الصورة إلى KV (HTTP ${response.status}).`);
         created.push({ path: result.path, url: result.url, alt: result.alt || file.name });
+        if (result.storage === 'catbox') externalCreated.push({ path: result.path, url: result.url, alt: result.alt || file.name, ...(slot === null ? {} : { slot }), storage: 'catbox' });
       }
       if (created.length !== selectedFiles.length) throw new Error('اكتمل الطلب دون استلام نتيجة لكل الصور.');
+      if (externalCreated.length) {
+        const galleries = managedGalleries.map((item) => item.id === gallery.id ? { ...item, externalMedia: [...(item.externalMedia || []), ...externalCreated] } : item);
+        await setDoc(doc(db, 'settings', 'public'), { galleries, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
+        setManagedGalleries(galleries);
+      }
       appendCreated();
       previews.forEach((image) => URL.revokeObjectURL(image.url));
       setPendingManagedImages((old) => ({ ...old, [gallery.id]: { ...(old[gallery.id] || {}), [pendingKey]: [] } }));
       let auditSaved = true;
       try { await logAdmin(db, user.uid, 'upload-gallery-media', gallery.id); } catch { auditSaved = false; }
-      setMessage(`تم رفع ${created.length} صورة إلى «${gallery.title}» في KV.${auditSaved ? '' : ' لكن تعذر تسجيل العملية في سجل الإدارة.'}`);
+      setMessage(`تم رفع ${created.length} صورة إلى «${gallery.title}» (${externalCreated.length ? `${externalCreated.length} عبر Catbox احتياط` : 'KV'}).${auditSaved ? '' : ' لكن تعذر تسجيل العملية في سجل الإدارة.'}`);
     } catch (caught) {
       if (created.length) {
         appendCreated();
@@ -1041,9 +1049,16 @@ function AdminPanel({ db, workerUrl, user, onSignOut }: { db: Firestore; workerU
     if (!image.path || !window.confirm('إزالة هذه الصورة من المعرض؟')) return;
     setBusy(true);
     try {
-      const token = await getIdToken(user);
-      const response = await fetch(`${workerUrl}/galleries?id=${encodeURIComponent(gallery.id)}&kind=${gallery.kind}${(gallery.kind === 'mosaic' || gallery.kind === 'bloom') ? `&slot=${slot ?? 0}` : ''}&key=${encodeURIComponent(image.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
-      if (!response.ok) throw new Error('تعذر حذف الصورة من KV.');
+      if (!image.path.startsWith('https://')) {
+        const token = await getIdToken(user);
+        const response = await fetch(`${workerUrl}/galleries?id=${encodeURIComponent(gallery.id)}&kind=${gallery.kind}${(gallery.kind === 'mosaic' || gallery.kind === 'bloom') ? `&slot=${slot ?? 0}` : ''}&key=${encodeURIComponent(image.path)}`, { method: 'DELETE', headers: { Authorization: `Bearer ${token}` } });
+        if (!response.ok) throw new Error('تعذر حذف الصورة من KV.');
+      }
+      if (image.path.startsWith('https://')) {
+        const galleries = managedGalleries.map((item) => item.id === gallery.id ? { ...item, externalMedia: (item.externalMedia || []).filter((media) => media.url !== image.url) } : item);
+        await setDoc(doc(db, 'settings', 'public'), { galleries, updatedAt: new Date().toISOString(), updatedBy: user.uid }, { merge: true });
+        setManagedGalleries(galleries);
+      }
       setManagedGalleryData((old) => {
         const current = old[gallery.id] || { carousel: [], slots: Array.from({ length: gallery.kind === 'bloom' ? 8 : 4 }, () => []) };
         return { ...old, [gallery.id]: gallery.kind === 'carousel' ? { ...current, carousel: current.carousel.filter((item) => item.path !== image.path) } : { ...current, slots: current.slots.map((images, index) => index === (slot ?? 0) ? images.filter((item) => item.path !== image.path) : images) } };

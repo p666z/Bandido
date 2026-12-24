@@ -301,6 +301,16 @@ async function adminRequest(request: Request, env: Env) {
   return true;
 }
 
+async function uploadToCatbox(bytes: ArrayBuffer, type: string, name: string) {
+  const form = new FormData();
+  form.append('reqtype', 'fileupload');
+  form.append('fileToUpload', new Blob([bytes], { type }), name || 'bandido-image');
+  const response = await fetch('https://catbox.moe/user/api.php', { method: 'POST', body: form });
+  const url = (await response.text()).trim();
+  if (!response.ok || !url.startsWith('https://')) throw new Error('catbox_upload_failed');
+  return url;
+}
+
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
@@ -449,9 +459,14 @@ export default {
         const alt = altHeader ? decodeURIComponent(altHeader).slice(0, 180) : 'صورة المعرض';
         const index = await readGalleryIndex(env, id);
         index.push({ path: key, alt, kind, ...(kind === 'carousel' ? {} : { slot: selectedSlot ?? 0 }), createdAt });
-        await writeGalleryIndex(env, id, index);
-        await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type, alt, createdAt } });
-        return json({ path: key, url: `${url.origin}/images?key=${encodeURIComponent(key)}`, alt }, 201, allowedOrigin);
+        try {
+          await writeGalleryIndex(env, id, index);
+          await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type, alt, createdAt } });
+          return json({ path: key, url: `${url.origin}/images?key=${encodeURIComponent(key)}`, alt, storage: 'kv' }, 201, allowedOrigin);
+        } catch {
+          const externalUrl = await uploadToCatbox(bytes, type, alt);
+          return json({ path: externalUrl, url: externalUrl, alt, storage: 'catbox' }, 201, allowedOrigin);
+        }
       }
       const key = url.searchParams.get('key') || '';
       if (!isCollectionGalleryKey(key) || !key.startsWith(`galleries/${id}/`)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
