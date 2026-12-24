@@ -272,8 +272,6 @@ function PostMosaic({ posts, slots, galleryImages }: { posts: Post[]; slots: str
   </div>;
 }
 
-const bloomPetalPath = 'M 0,-18 C -48,-28 -96,-76 -92,-132 C -88,-184 -30,-202 0,-164 C 30,-202 88,-184 92,-132 C 96,-76 48,-28 0,-18 Z';
-
 function BloomGallery({ gallery, data, posts, themeId }: { gallery: ManagedGallery; data: ManagedGalleryData; posts: Post[]; themeId: string }) {
   const sections = (gallery.sections || []).filter((section) => section.on).slice(0, 8);
   const [open, setOpen] = useState<string | null>(null);
@@ -285,12 +283,11 @@ function BloomGallery({ gallery, data, posts, themeId }: { gallery: ManagedGalle
   const sectionPosts = selected ? posts.filter((post) => selected.category === 'الكل' || (post.category || 'غير مصنف') === selected.category) : [];
   const customImages = selectedIndex >= 0 ? (data.slots[selectedIndex] || []) : [];
   return <section className={`bloom-gallery bloom-size-${size}`} aria-label={gallery.title}>
-    <div className="bloom-heading"><span className="eyebrow">BANDIDO · BLOOM</span><h3>{gallery.title}</h3><p>اختَر بتلة حتى تشوف منتجات ومعارض القسم.</p></div>
-    <svg className="bloom-wheel" viewBox="-220 -220 440 440" role="img" aria-label={`وردة ${gallery.title}`}>
-      <defs><radialGradient id={`bloom-core-${gallery.id}`}><stop stopColor="var(--accent)"/><stop offset="1" stopColor="var(--red)"/></radialGradient></defs>
-      {sections.map((section, index) => { const angle = index * (360 / count) - 90; const active = section.id === open; return <g key={section.id} className={`bloom-petal-group${active ? ' is-selected' : ''}`} transform={`rotate(${angle})`} role="button" tabIndex={0} aria-label={section.title} onClick={() => setOpen(section.id)} onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') setOpen(section.id); }}><path d={bloomPetalPath} className="bloom-petal-shape"/><text x="0" y="-122" textAnchor="middle" transform="rotate(90 0 -122)">{section.title}</text>{data.slots[index]?.[0] && <image href={data.slots[index][0].url} x="-42" y="-142" width="84" height="84" preserveAspectRatio="xMidYMid slice" clipPath="circle(42px at 42px 42px)"/>}</g>; })}
-      <circle r="43" className="bloom-core" fill={`url(#bloom-core-${gallery.id})`}/><text y="5" textAnchor="middle" className="bloom-core-label">BANDIDO</text>
-    </svg>
+    <div className="bloom-heading"><span className="eyebrow">BANDIDO · BLOOM</span><h3>{gallery.title}</h3><p>اختَر بتلتك المفضّلة حتى تكتشف منتجات القسم.</p></div>
+    <div className="bloom-stage" style={{ '--bloom-count': count } as React.CSSProperties} role="group" aria-label={`وردة ${gallery.title}`}>
+      {sections.map((section, index) => { const angle = index * (360 / count) - 90; const active = section.id === open; const image = data.slots[index]?.[0]; return <button key={section.id} type="button" className={`bloom-petal${active ? ' is-selected' : ''}`} style={{ '--bloom-angle': `${angle}deg` } as React.CSSProperties} aria-pressed={active} aria-label={`تصفح ${section.title}`} onClick={() => setOpen(section.id)}><span className="bloom-petal-image">{image ? <img src={image.url} alt="" loading="lazy"/> : <span className="bloom-petal-placeholder"/>}</span><span className="bloom-petal-label">{section.title}</span></button>; })}
+      <button className="bloom-core" type="button" onClick={() => setOpen(null)} aria-label="إغلاق قسم Bloom"><span>✳</span><small>BLOOM</small></button>
+    </div>
     {selected && <div className="bloom-detail" role="dialog" aria-modal="true" aria-label={selected.title}><button className="bloom-detail-close" type="button" onClick={() => setOpen(null)} aria-label="إغلاق">×</button><div className="bloom-detail-head"><span className="eyebrow">قسم الوردة</span><h4>{selected.title}</h4><small>{selected.category}</small></div><div className="bloom-detail-content">{customImages.map((image) => <a className="bloom-media-card" href={image.url} target="_blank" rel="noreferrer" key={image.path || image.url}><img src={image.url} alt={image.alt}/><span>{image.alt}</span></a>)}{sectionPosts.map((post) => <PostCard key={post.id} post={post} themeId={themeId} enabled compact/>) }{!customImages.length && !sectionPosts.length && <p className="admin-empty">ماكو منتجات أو صور بهذا القسم حالياً.</p>}</div></div>}
   </section>;
 }
