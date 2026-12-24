@@ -39,7 +39,7 @@ const MAX_IMAGE_SIZE = 15 * 1024 * 1024;
 const ALLOWED_IMAGE_TYPES = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/avif']);
 const GALLERY_SLOT_COUNT = 4;
 type GalleryRecord = { path: string; alt: string };
-type GalleryKind = 'mosaic' | 'carousel';
+type GalleryKind = 'mosaic' | 'carousel' | 'bloom';
 
 function matchesImageType(bytes: Uint8Array, type: string) {
   if (type === 'image/jpeg') return bytes.length >= 3 && bytes[0] === 0xff && bytes[1] === 0xd8 && bytes[2] === 0xff;
@@ -49,14 +49,15 @@ function matchesImageType(bytes: Uint8Array, type: string) {
   return false;
 }
 
-function gallerySlot(value: string | null) {
-  if (!value || !/^[0-3]$/.test(value)) return null;
-  return Number(value);
+function gallerySlot(value: string | null, max = 3) {
+  if (!value || !/^\d+$/.test(value)) return null;
+  const slot = Number(value);
+  return slot >= 0 && slot <= max ? slot : null;
 }
 function isGalleryKey(key: string) { return /^gallery\/slot-[0-3]\/[A-Za-z0-9_-]{1,100}$/.test(key); }
 function galleryId(value: string | null) { return value && /^[A-Za-z0-9_-]{8,80}$/.test(value) ? value : null; }
-function galleryKind(value: string | null): GalleryKind | null { return value === 'mosaic' || value === 'carousel' ? value : null; }
-function isCollectionGalleryKey(key: string) { return /^galleries\/[A-Za-z0-9_-]{8,80}\/(?:mosaic-slot-[0-3]|carousel)\/[A-Za-z0-9_-]{1,120}$/.test(key); }
+function galleryKind(value: string | null): GalleryKind | null { return value === 'mosaic' || value === 'carousel' || value === 'bloom' ? value : null; }
+function isCollectionGalleryKey(key: string) { return /^galleries\/[A-Za-z0-9_-]{8,80}\/(?:mosaic-slot-[0-3]|bloom-section-[0-7]|carousel)\/[A-Za-z0-9_-]{1,120}$/.test(key); }
 function isImageKey(key: string) { return /^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key) || isGalleryKey(key) || isCollectionGalleryKey(key); }
 async function readGallery(env: Env, slot: number) {
   const records: GalleryRecord[] = [];
@@ -73,7 +74,7 @@ async function readGallery(env: Env, slot: number) {
   return records;
 }
 async function readCollectionGallery(env: Env, id: string, kind: GalleryKind, slot?: number) {
-  const prefix = kind === 'carousel' ? `galleries/${id}/carousel/` : `galleries/${id}/mosaic-slot-${slot ?? 0}/`;
+  const prefix = kind === 'carousel' ? `galleries/${id}/carousel/` : kind === 'bloom' ? `galleries/${id}/bloom-section-${slot ?? 0}/` : `galleries/${id}/mosaic-slot-${slot ?? 0}/`;
   const records: Array<GalleryRecord & { createdAt?: string }> = [];
   let cursor: string | undefined;
   do {
@@ -311,8 +312,8 @@ export default {
     if (url.pathname === '/galleries' && request.method === 'GET') {
       const id = galleryId(url.searchParams.get('id'));
       const kind = galleryKind(url.searchParams.get('kind'));
-      const selectedSlot = gallerySlot(url.searchParams.get('slot'));
-      if (!id || !kind || (kind === 'mosaic' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
+      const selectedSlot = gallerySlot(url.searchParams.get('slot'), kind === 'bloom' ? 7 : 3);
+      if (!id || !kind || (kind !== 'carousel' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
       const items = await readCollectionGallery(env, id, kind, selectedSlot ?? undefined);
       return json({ items: items.map((item) => ({ ...item, url: `${url.origin}/images?key=${encodeURIComponent(item.path)}` })) }, 200, allowedOrigin);
     }
@@ -397,8 +398,8 @@ export default {
       if (!(await adminRequest(request, env))) return json({ error: 'unauthorized' }, 401, allowedOrigin);
       const id = galleryId(url.searchParams.get('id'));
       const kind = galleryKind(url.searchParams.get('kind'));
-      const selectedSlot = gallerySlot(url.searchParams.get('slot'));
-      if (!id || !kind || (kind === 'mosaic' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
+      const selectedSlot = gallerySlot(url.searchParams.get('slot'), kind === 'bloom' ? 7 : 3);
+      if (!id || !kind || (kind !== 'carousel' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
       if (request.method === 'POST') {
         const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() || '';
         const size = Number(request.headers.get('content-length') || 0);
@@ -406,7 +407,7 @@ export default {
         const bytes = await request.arrayBuffer();
         if (!bytes.byteLength || bytes.byteLength > MAX_IMAGE_SIZE) return json({ error: 'invalid_image_size' }, 400, allowedOrigin);
         if (!matchesImageType(new Uint8Array(bytes), type)) return json({ error: 'image_type_mismatch' }, 415, allowedOrigin);
-        const folder = kind === 'carousel' ? 'carousel' : `mosaic-slot-${selectedSlot}`;
+        const folder = kind === 'carousel' ? 'carousel' : kind === 'bloom' ? `bloom-section-${selectedSlot}` : `mosaic-slot-${selectedSlot}`;
         const createdAt = new Date().toISOString();
         const key = `galleries/${id}/${folder}/${Date.now()}-${crypto.randomUUID()}`;
         const altHeader = request.headers.get('x-file-name') || '';
