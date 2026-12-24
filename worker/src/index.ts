@@ -59,6 +59,15 @@ function galleryId(value: string | null) { return value && /^[A-Za-z0-9_-]{8,80}
 function galleryKind(value: string | null): GalleryKind | null { return value === 'mosaic' || value === 'carousel' || value === 'bloom' ? value : null; }
 function isCollectionGalleryKey(key: string) { return /^galleries\/[A-Za-z0-9_-]{8,80}\/(?:mosaic-slot-[0-3]|bloom-section-[0-7]|carousel)\/[A-Za-z0-9_-]{1,120}$/.test(key); }
 function isImageKey(key: string) { return /^posts\/[A-Za-z0-9_-]{1,120}\/[A-Za-z0-9_-]{1,100}$/.test(key) || isGalleryKey(key) || isCollectionGalleryKey(key); }
+type GalleryIndexEntry = GalleryRecord & { kind: GalleryKind; slot?: number; createdAt?: string };
+function galleryIndexKey(id: string) { return `galleries/${id}/_index.json`; }
+async function readGalleryIndex(env: Env, id: string): Promise<GalleryIndexEntry[]> {
+  const value = await env.BANDIDO_IMAGES.get(galleryIndexKey(id), { type: 'json' });
+  return Array.isArray(value) ? value as GalleryIndexEntry[] : [];
+}
+async function writeGalleryIndex(env: Env, id: string, entries: GalleryIndexEntry[]) {
+  await env.BANDIDO_IMAGES.put(galleryIndexKey(id), utf8(JSON.stringify(entries)).buffer, { metadata: { contentType: 'application/json' } });
+}
 async function readGallery(env: Env, slot: number) {
   const records: GalleryRecord[] = [];
   let cursor: string | undefined;
@@ -75,10 +84,15 @@ async function readGallery(env: Env, slot: number) {
 }
 async function readCollectionGallery(env: Env, id: string, kind: GalleryKind, slot?: number) {
   const prefix = kind === 'carousel' ? `galleries/${id}/carousel/` : kind === 'bloom' ? `galleries/${id}/bloom-section-${slot ?? 0}/` : `galleries/${id}/mosaic-slot-${slot ?? 0}/`;
+  const indexed = await readGalleryIndex(env, id);
+  if (indexed.length) {
+    return indexed.filter((item) => item.kind === kind && (kind === 'carousel' || item.slot === slot)).map(({ path, alt, createdAt }) => ({ path, alt, ...(createdAt ? { createdAt } : {}) }));
+  }
   const records: Array<GalleryRecord & { createdAt?: string }> = [];
+  const indexPrefix = `galleries/${id}/`;
   let cursor: string | undefined;
   do {
-    const page = await env.BANDIDO_IMAGES.list({ prefix, ...(cursor ? { cursor } : {}), limit: 1000 });
+    const page = await env.BANDIDO_IMAGES.list({ prefix: indexPrefix, ...(cursor ? { cursor } : {}), limit: 1000 });
     for (const item of page.keys) {
       if (!isCollectionGalleryKey(item.name)) continue;
       const alt = typeof item.metadata?.alt === 'string' ? item.metadata.alt : 'صورة المعرض';
@@ -88,7 +102,15 @@ async function readCollectionGallery(env: Env, id: string, kind: GalleryKind, sl
     cursor = page.list_complete ? undefined : page.cursor;
   } while (cursor);
   records.sort((a, b) => String(a.createdAt || a.path).localeCompare(String(b.createdAt || b.path)));
-  return records;
+  const completeIndex = records.map((item) => {
+    const match = item.path.match(/^galleries\/[^/]+\/(carousel|mosaic-slot-([0-3])|bloom-section-([0-7]))\//);
+    const folder = match?.[1] || '';
+    const itemKind: GalleryKind = folder === 'carousel' ? 'carousel' : folder.startsWith('bloom-') ? 'bloom' : 'mosaic';
+    const itemSlot = itemKind === 'carousel' ? undefined : Number(folder.match(/(\d+)$/)?.[1] || 0);
+    return { ...item, kind: itemKind, ...(itemSlot === undefined ? {} : { slot: itemSlot }) };
+  });
+  await writeGalleryIndex(env, id, completeIndex);
+  return completeIndex.filter((item) => item.kind === kind && (kind === 'carousel' || item.slot === slot));
 }
 
 function escapeRawJsonStringControls(source: string) {
@@ -425,12 +447,17 @@ export default {
         const key = `galleries/${id}/${folder}/${Date.now()}-${crypto.randomUUID()}`;
         const altHeader = request.headers.get('x-file-name') || '';
         const alt = altHeader ? decodeURIComponent(altHeader).slice(0, 180) : 'صورة المعرض';
+        const index = await readGalleryIndex(env, id);
+        index.push({ path: key, alt, kind, ...(kind === 'carousel' ? {} : { slot: selectedSlot ?? 0 }), createdAt });
+        await writeGalleryIndex(env, id, index);
         await env.BANDIDO_IMAGES.put(key, bytes, { metadata: { contentType: type, alt, createdAt } });
         return json({ path: key, url: `${url.origin}/images?key=${encodeURIComponent(key)}`, alt }, 201, allowedOrigin);
       }
       const key = url.searchParams.get('key') || '';
       if (!isCollectionGalleryKey(key) || !key.startsWith(`galleries/${id}/`)) return json({ error: 'invalid_key' }, 400, allowedOrigin);
       await env.BANDIDO_IMAGES.delete(key);
+      const index = await readGalleryIndex(env, id);
+      await writeGalleryIndex(env, id, index.filter((item) => item.path !== key));
       return json({ ok: true }, 200, allowedOrigin);
     }
 

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type CSSProperties } from 'react';
 import { Link, Route, Routes, useParams, useLocation } from 'react-router-dom';
 import {
   addDoc, arrayRemove, arrayUnion, collection, deleteDoc, deleteField, doc, getDoc, getDocs,
@@ -49,14 +49,15 @@ const ADMIN_TABS: readonly { id: AdminTabId; label: string }[] = [
   { id: 'galleries', label: 'المعارض والصور' }, { id: 'drafts', label: 'المسودات' },
   { id: 'activity', label: 'سجل النشاط' },
 ];
-const themeLikeStickers: Record<string, readonly string[]> = {
-  signature: ['✦', '✧', '♥'], minimal: ['◇', '○', '✦'], heritage: ['❧', '✦', '◆'],
-  'new-year': ['🎆', '✦', '🎉'], winter: ['❄️', '❅', '☃️'], christmas: ['🎄', '🎁', '✧'],
-  valentines: ['♥', '✉', '✿'], spring: ['✿', '🦋', '❀'], nowruz: ['🌱', '🦋', '✿'],
-  ramadan: ['☾', '🪔', '۞'], 'eid-fitr': ['☾', '🎁', '✦'], 'eid-adha': ['۞', '🐑', '✦'],
-  summer: ['☀️', '🌴', '≋'], graduation: ['🎓', '✶', '◇'], school: ['✏️', '▤', '✦'],
-  autumn: ['🍂', '❧', '🍁'], halloween: ['🕷️', '🎃', '🦇'], 'iraqi-national': ['🇮🇶', '✦', '≋'],
-};
+function ThemeHeart({ variant }: { variant: number }) {
+  const paths = [
+    <><path d="M12 20.7 3.9 12.8C-.8 8.2 2.2 1.8 7.1 2.1c2.1.1 3.8 1.3 4.9 3.1 1.1-1.8 2.8-3 4.9-3.1 4.9-.3 7.9 6.1 3.2 10.7Z"/><path className="heart-gleam" d="m7.2 7.3.7-1.4m-2.3 3.2.9.2"/></>,
+    <><path d="M12 20.8 3.7 12.6C-.5 8.5 2.3 2 7.2 2.2c2 .1 3.7 1.1 4.8 3 1.1-1.9 2.8-2.9 4.8-3 4.9-.2 7.7 6.3 3.5 10.4Z"/><path className="heart-inner" d="M12 17.2 6.2 11.5c-2.1-2.1-.7-5.2 1.5-5.1 2 .1 3.2 1.6 4.3 3.1 1.1-1.5 2.3-3 4.3-3.1 2.2-.1 3.6 3 1.5 5.1Z"/></>,
+    <><path d="m12 21-2.3-5.3-5.5-2.2 5.5-2.3L12 6l2.3 5.2 5.5 2.3-5.5 2.2Z"/><path className="heart-inner" d="M12 17.2 8.3 13.5 12 9.8l3.7 3.7Z"/></>,
+    <><path d="M12 21c-1.5-3.7-7.8-5.2-8.4-10.5C3.1 6.2 6.2 3 9.6 4.2c1.1.4 1.9 1.2 2.4 2.3.5-1.1 1.3-1.9 2.4-2.3 3.4-1.2 6.5 2 6 6.3C19.8 15.8 13.5 17.3 12 21Z"/><path className="heart-inner" d="M12 16.5c-1.1-2.1-4.2-3.4-4.4-6.1-.2-2.1 2.2-3.1 3.4-1.4l1 1.5 1-1.5c1.2-1.7 3.6-.7 3.4 1.4-.2 2.7-3.3 4-4.4 6.1Z"/></>,
+  ];
+  return <svg className={`theme-heart theme-heart-${variant % 4}`} viewBox="0 0 24 24" aria-hidden="true">{paths[variant % 4]}</svg>;
+}
 function ThemeDecor({ themeId, compact = false }: { themeId: string; compact?: boolean }) {
   const theme = seasonalById[themeId];
   if (!theme) return null;
@@ -355,7 +356,7 @@ function PostCard({ post, themeId, enabled, compact = false }: { post: Post; the
   const [likes, setLikes] = useState(0);
   const [views, setViews] = useState(0);
   const [busy, setBusy] = useState(false);
-  const [heartParticles, setHeartParticles] = useState<Array<{ left: number; delay: number; size: number; symbol: string }>>([]);
+  const [heartParticles, setHeartParticles] = useState<Array<{ left: number; delay: number; size: number; variant: number; drift: number }>>([]);
   const heartTimer = useRef<number | undefined>(undefined);
   useEffect(() => () => { if (heartTimer.current !== undefined) window.clearTimeout(heartTimer.current); }, []);
   const [descriptionExpanded, setDescriptionExpanded] = useState(false);
@@ -388,16 +389,16 @@ function PostCard({ post, themeId, enabled, compact = false }: { post: Post; the
     setLiked(nextLiked);
     setLikes((current) => Math.max(0, current + (nextLiked ? 1 : -1)));
     if (nextLiked) {
-      const stickers = themeLikeStickers[themeId] || themeLikeStickers.signature;
-      const count = 10 + Math.floor(Math.random() * 3);
+      const count = 8 + Math.floor(Math.random() * 5);
       setHeartParticles(Array.from({ length: count }, (_, index) => ({
-        left: 7 + Math.random() * 86,
-        delay: index * 32 + Math.random() * 65,
-        size: 28 + Math.random() * 14,
-        symbol: stickers[index % stickers.length],
+        left: 8 + Math.random() * 84,
+        delay: index * 42 + Math.random() * 120,
+        size: 22 + Math.random() * 13,
+        variant: index % 4,
+        drift: -58 + Math.random() * 116,
       })));
       if (heartTimer.current !== undefined) window.clearTimeout(heartTimer.current);
-      heartTimer.current = window.setTimeout(() => setHeartParticles([]), 2400);
+      heartTimer.current = window.setTimeout(() => setHeartParticles([]), 3300);
     }
     setBusy(true);
     try {
@@ -417,7 +418,7 @@ function PostCard({ post, themeId, enabled, compact = false }: { post: Post; the
   return <article className={`card${compact ? ' post-detail-card' : ''}`}>
     <div className="photo post-photo">{post.media?.length ? <div className="post-media-grid">{post.media.map((image, index) => <a key={`${image.url}-${index}`} href={image.url} target="_blank" rel="noreferrer"><img src={image.url} alt={image.alt} loading={index < 4 ? 'eager' : 'lazy'}/></a>)}</div> : <><img className="photo-logo" src={logo} alt=""/><span>صورة المنشور الأصلية غير متاحة ضمن المواد المستوردة</span><b>BANDIDO</b></>}</div>
       <div className="card-body"><small>{formatDate(post.publishedAt)}</small><h3>{post.title}</h3>{post.description && <><p className={descriptionExpanded ? 'description-expanded' : 'description-clamped'}>{post.description}</p>{post.description.length > 72 && <button type="button" className="read-more" onClick={() => setDescriptionExpanded((value) => !value)}>{descriptionExpanded ? 'إخفاء' : 'عرض المزيد…'}</button>}</>}{post.caption && post.caption !== post.description && <blockquote>{post.caption}</blockquote>}
-      <div className="actions"><span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className={`like-particle like-tone-${index % 2} like-flight-${index % 4} theme-${themeId}`} aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px` }}><Heart className="like-particle-heart" fill="currentColor"/><span className="like-particle-sticker">{particle.symbol}</span></span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
+      <div className="actions"><span className="like-wrap"><button aria-label={`${liked ? 'إزالة الإعجاب' : 'إعجاب'}، ${likes}`} aria-pressed={liked} onClick={toggleLike} disabled={!enabled || post.status === 'fallback' || busy}><Heart fill={liked ? 'currentColor' : 'none'}/><span>{likes}</span></button>{heartParticles.map((particle, index) => <span key={`${index}-${particle.delay}`} className={`like-particle like-tone-${index % 2} like-flight-${index % 4} theme-${themeId}`} aria-hidden="true" style={{ left: `${particle.left}%`, animationDelay: `${particle.delay}ms`, fontSize: `${particle.size}px`, '--like-drift': `${particle.drift}px` } as CSSProperties}><ThemeHeart variant={particle.variant}/></span>)}</span><span className="post-views" aria-label={`${views} مشاهدة`}>مشاهدة {views}</span><Link to={`/posts/${post.id}`} aria-label="تفاصيل المنشور">التفاصيل <ArrowLeft size={16}/></Link></div>
     </div>
   </article>;
 }
