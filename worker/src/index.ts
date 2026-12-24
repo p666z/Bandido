@@ -400,6 +400,18 @@ export default {
       const kind = galleryKind(url.searchParams.get('kind'));
       const selectedSlot = gallerySlot(url.searchParams.get('slot'), kind === 'bloom' ? 7 : 3);
       if (!id || !kind || (kind !== 'carousel' && selectedSlot === null)) return json({ error: 'invalid_gallery' }, 400, allowedOrigin);
+      if (request.method === 'DELETE' && url.searchParams.get('all') === '1') {
+        if (!/^g-[0-9]{8,}-[A-Za-z0-9_-]{8,80}$/.test(id)) return json({ error: 'managed_gallery_only' }, 403, allowedOrigin);
+        let cursor: string | undefined;
+        let deleted = 0;
+        do {
+          const listed = await env.BANDIDO_IMAGES.list({ prefix: `galleries/${id}/`, cursor });
+          await Promise.all(listed.keys.map((item) => env.BANDIDO_IMAGES.delete(item.name)));
+          deleted += listed.keys.length;
+          cursor = listed.list_complete ? undefined : listed.cursor;
+        } while (cursor);
+        return json({ ok: true, deleted }, 200, allowedOrigin);
+      }
       if (request.method === 'POST') {
         const type = request.headers.get('content-type')?.split(';')[0].trim().toLowerCase() || '';
         const size = Number(request.headers.get('content-length') || 0);
