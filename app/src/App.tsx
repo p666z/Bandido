@@ -58,6 +58,13 @@ function ThemeHeart({ variant }: { variant: number }) {
   ];
   return <svg className={`theme-heart theme-heart-${variant % 4}`} viewBox="0 0 24 24" aria-hidden="true">{paths[variant % 4]}</svg>;
 }
+function SantaHat() {
+  return <svg className="christmas-santa-hat" viewBox="0 0 180 120" aria-hidden="true" focusable="false">
+    <path className="santa-hat-red" d="M28 86C43 48 73 18 120 8c-4 19 4 37 28 52l-9 26Z" />
+    <path className="santa-hat-white" d="M21 82c25-5 65 0 121 1 12 0 20 6 18 15-2 10-15 13-27 9-38-12-76-14-112-6-9 2-15-4-14-10 1-5 5-8 14-9Z" />
+    <circle className="santa-hat-pom" cx="125" cy="10" r="14" />
+  </svg>;
+}
 function ThemeDecor({ themeId, compact = false }: { themeId: string; compact?: boolean }) {
   const theme = seasonalById[themeId];
   if (!theme) return null;
@@ -247,7 +254,7 @@ function App() {
       <Route path="/" element={<>
         <main className="home-main">
           <section className="profile reveal">
-            <div className="avatar-ring"><img className="avatar" src={logo} alt="شعار BANDIDO" width={512} height={512}/></div>
+            <div className="avatar-ring"><img className="avatar" src={logo} alt="شعار BANDIDO" width={512} height={512}/>{theme === 'christmas' && <SantaHat/>}</div>
             <h1 className="brand-name">BANDIDO</h1>{seasonalById[theme] && <span className="brand-seasonal-mark" aria-hidden="true">{seasonalById[theme].mark}</span>}<p className="brand-sub">عناية رجالية • بغداد</p>
             <ul className="chips" aria-label="التخصصات"><li>عناية رجالية</li><li>واكس</li><li>تصفيف</li><li>بغداد</li></ul>
             <p className="bio">التفاصيل تصنع الفرق.<br/>أسلوبك… على طريقتك.</p><div className="tricolor-line" aria-hidden="true"/>
