@@ -1,0 +1,70 @@
+@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Amiri:wght@400;700&family=Cinzel:wght@600;700&display=swap');
+
+/* ==========================================================================
+   BANDIDO Design System — Semantic Tokens & Foundations
+   ========================================================================== */
+
+:root {
+  /* Typography */
+  --font-sans: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-display: 'Cinzel', Georgia, serif;
+  --font-serif-ar: 'Amiri', 'Tajawal', Georgia, serif;
+  --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+
+  font-family: var(--font-sans);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  -webkit-text-size-adjust: 100%;
+  line-height: 1.7;
+
+  /* Brand Tricolor Defaults */
+  --red: #e8566a;
+  --green: #3f9b6a;
+
+  /* Layout Metrics */
+  --col: 580px;
+  --site-header-height: calc(64px + env(safe-area-inset-top));
+
+  /* Spacing Scale */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+  --space-12: 48px;
+
+  /* Radius Scale (overridden per theme personality) */
+  --radius-xs: 6px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-xl: 26px;
+  --radius-pill: 999px;
+  --season-radius: 18px;
+  --control-radius: 12px;
+
+  /* Semantic Status Colors */
+  --status-success: #2ea36f;
+  --status-warning: #e09f3e;
+  --status-danger: #e05263;
+  --status-info: #5b9fd4;
+
+  /* Motion & Easing */
+  --ease: cubic-bezier(0.22, 0.72, 0.24, 1);
+  --ease-spring: cubic-bezier(0.18, 0.88, 0.32, 1.15);
+  --dur-fast: 160ms;
+  --dur-base: 240ms;
+  --dur-slow: 480ms;
+
+  /* Default Elevation Tokens */
+  --shadow-color: rgba(0, 0, 0, 0.55);
+  --shadow-xs: 0 2px 8px -4px var(--shadow-color);
+  --shadow-sm: 0 8px 24px -14px var(--shadow-color);
+  --shadow-md: 0 18px 42px -22px var(--shadow-color);
+  --shadow-lg: 0 28px 72px -28px var(--shadow-color);
+}
