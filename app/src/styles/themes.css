@@ -1,163 +1,190 @@
 /* ==========================================================================
-   BANDIDO — Complete 18-Theme Visual Identity Ecosystem
-   Every theme owns its own cohesive palette, surfaces, depth, radius,
-   typography voice, atmospheric texture, header & avatar treatment.
+   BANDIDO — Elite 18-Theme Visual Ecosystem (Inspired by p666z.github.io/p666z)
+   Rich luminous multi-layer atmospheres, frosted glass depth, glowing gradient
+   buttons, smooth sculptural curves, and living ambient particles for ALL 18.
    ========================================================================== */
 
-/* ---------- Default / Signature Base ---------- */
+/* ---------- Base Defaults ---------- */
 .app {
   position: relative;
   min-height: 100vh;
   overflow: clip;
   color: var(--text);
   background-color: var(--bg);
-  --bg: #090909;
-  --panel: #121211;
-  --surface: #121211;
-  --surface-alt: #191917;
-  --surface-elevated: #22221f;
-  --line: #f5f2ec1f;
-  --line-strong: #f5f2ec3b;
+  background-image: var(--page-grad);
+  background-attachment: fixed;
+  --bg: #0c0d10;
+  --panel: rgba(22, 24, 29, 0.86);
+  --surface: rgba(22, 24, 29, 0.86);
+  --surface-alt: rgba(34, 37, 44, 0.72);
+  --surface-elevated: #1d1f25;
+  --line: rgba(246, 243, 237, 0.14);
+  --line-strong: rgba(246, 243, 237, 0.28);
   --text: #f6f3ed;
-  --muted: #a6a29a;
-  --accent: #f3eee4;
-  --on-accent: #0d0d0c;
-  --stripe-mid: #d7cec0;
-  --mid: #d7cec0;
-  --red: #e8566a;
-  --green: #3f9b6a;
-  --season-radius: 18px;
-  --control-radius: 12px;
+  --muted: #aeb2b8;
+  --accent: #f5efe4;
+  --accent-strong: #d9ccb6;
+  --on-accent: #111216;
+  --stripe-mid: #d8ccb7;
+  --mid: #d8ccb7;
+  --red: #ef5b70;
+  --green: #42b87c;
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --input-radius: 18px;
   --season-border: 1px solid var(--line);
-  --shadow-color: rgba(0, 0, 0, 0.58);
-  --card-surface: linear-gradient(165deg, color-mix(in srgb, var(--surface-elevated) 50%, var(--panel)), var(--panel));
-  --card-shadow: 0 22px 46px -30px var(--shadow-color), inset 0 1px 0 color-mix(in srgb, #ffffff 8%, transparent);
+  --shadow-color: rgba(0, 0, 0, 0.6);
+  --header-bg: rgba(12, 13, 16, 0.8);
+  --page-grad:
+    radial-gradient(circle at 18% 10%, rgba(245, 239, 228, 0.1), transparent 40%),
+    radial-gradient(circle at 86% 24%, rgba(239, 91, 112, 0.08), transparent 44%),
+    linear-gradient(180deg, #0d0f13 0%, #090a0d 100%);
+  --card-surface: linear-gradient(160deg, color-mix(in srgb, var(--panel) 96%, #fff), var(--panel));
+  --card-shadow: 0 24px 58px -24px var(--shadow-color), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  --cta-bg: linear-gradient(145deg, var(--accent), var(--accent-strong));
+  --cta-shadow: 0 12px 28px -10px color-mix(in srgb, var(--accent) 55%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.28);
   --media-frame-bg: color-mix(in srgb, var(--surface-alt) 85%, var(--bg));
-  --scrim-bg: rgba(0, 0, 0, 0.78);
-  --overlay-pill: rgba(12, 12, 11, 0.76);
+  --overlay-pill: rgba(12, 13, 16, 0.78);
   --overlay-pill-text: #fff;
-  --theme-font-heading: var(--font-sans);
-  --theme-badge-bg: color-mix(in srgb, var(--accent) 12%, var(--panel));
-  --theme-decor-mask: linear-gradient(180deg, #000 52%, transparent 100%);
-  transition: background-color 320ms var(--ease), color 240ms var(--ease);
+  --theme-decor-mask: linear-gradient(180deg, #000 56%, transparent 100%);
+  --ambient-color-1: var(--accent);
+  --ambient-color-2: var(--mid);
+  --ambient-opacity: 0.34;
+  transition: background-color 420ms var(--ease), color 300ms var(--ease);
 }
 
-/* ---------- 01. SIGNATURE (Luxury Obsidian Atelier) ---------- */
+/* ---------- Frosted Glass Depth & Luminous Controls ---------- */
+.app :is(.card, .link-card, .posts-gallery, .bloom-gallery, .admin-section, .admin-head, .admin-sidebar, .admin-kpi-card, .admin-login-card) {
+  -webkit-backdrop-filter: blur(18px) saturate(135%);
+  backdrop-filter: blur(18px) saturate(135%);
+}
+
+.app > header {
+  background: var(--header-bg);
+}
+
+/* ---------- 01. SIGNATURE (Obsidian Luxe & Champagne Mist) ---------- */
 .app.theme-signature,
 .app.signature {
-  --bg: #090909;
-  --panel: #121211;
-  --surface: #121211;
-  --surface-alt: #191917;
-  --surface-elevated: #22221f;
-  --line: #f5f2ec1f;
-  --line-strong: #f5f2ec42;
-  --text: #f6f3ed;
-  --muted: #a6a29a;
-  --accent: #f3eee4;
-  --on-accent: #0d0d0c;
-  --stripe-mid: #d7cec0;
-  --mid: #d7cec0;
-  --season-radius: 18px;
-  --control-radius: 12px;
-  --shadow-color: rgba(0, 0, 0, 0.62);
-  background-image:
-    radial-gradient(60% 420px at 50% -10%, rgba(243, 238, 228, 0.08), transparent 65%),
-    radial-gradient(50% 360px at 90% 80%, rgba(232, 86, 106, 0.04), transparent 70%);
+  --bg: #0c0d10;
+  --panel: rgba(22, 24, 29, 0.86);
+  --surface: rgba(22, 24, 29, 0.86);
+  --surface-alt: rgba(36, 39, 46, 0.72);
+  --surface-elevated: #1c1e24;
+  --line: rgba(246, 243, 237, 0.14);
+  --line-strong: rgba(246, 243, 237, 0.3);
+  --text: #f7f4ee;
+  --muted: #b0b4ba;
+  --accent: #f5efe4;
+  --accent-strong: #d9cbb2;
+  --on-accent: #101114;
+  --stripe-mid: #d8ccb7;
+  --mid: #d8ccb7;
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(12, 13, 16, 0.82);
+  --page-grad:
+    radial-gradient(circle at 18% 12%, rgba(245, 239, 228, 0.13), transparent 40%),
+    radial-gradient(circle at 86% 22%, rgba(239, 91, 112, 0.11), transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(66, 184, 124, 0.1), transparent 46%),
+    linear-gradient(180deg, #0d0f14 0%, #090a0e 58%, #07080b 100%);
+  --card-shadow: 0 26px 64px -22px rgba(0, 0, 0, 0.68), 0 0 36px rgba(245, 239, 228, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.13);
+  --ambient-color-1: #f5efe4;
+  --ambient-color-2: #d8ccb7;
+  --ambient-opacity: 0.28;
 }
 .app.theme-signature .wordmark,
 .app.theme-signature .brand-name {
-  background: linear-gradient(180deg, var(--red) 0 33%, #f6f3ed 33% 66%, var(--green) 66%);
+  background: linear-gradient(180deg, var(--red) 0 33%, #ffffff 33% 66%, var(--green) 66%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
-.app.theme-signature .cta {
-  box-shadow: 0 12px 28px -16px rgba(243, 238, 228, 0.45);
-}
 
-/* ---------- 02. MINIMAL (Architectural Warm Gallery Paper) ---------- */
+/* ---------- 02. MINIMAL (p666z Signature Warm Ivory & Olive) ---------- */
 .app.theme-minimal,
 .app.minimal {
-  --bg: #f6f4ef;
-  --panel: #ffffff;
-  --surface: #ffffff;
-  --surface-alt: #efece4;
-  --surface-elevated: #ffffff;
-  --line: #17181518;
-  --line-strong: #17181533;
-  --text: #181916;
-  --muted: #5e6058;
-  --accent: #165e3f;
-  --on-accent: #ffffff;
-  --stripe-mid: #2b2e28;
-  --mid: #2b2e28;
-  --red: #c83e4d;
-  --green: #165e3f;
-  --season-radius: 16px;
-  --control-radius: 10px;
-  --shadow-color: rgba(24, 25, 22, 0.1);
-  --card-surface: #ffffff;
-  --card-shadow: 0 12px 32px -22px rgba(24, 25, 22, 0.16), 0 1px 0 rgba(255, 255, 255, 0.9) inset;
-  --media-frame-bg: #eeebe3;
-  --scrim-bg: rgba(20, 22, 19, 0.62);
-  --overlay-pill: rgba(24, 25, 22, 0.72);
-  background-image:
-    radial-gradient(65% 380px at 50% 0%, rgba(22, 94, 63, 0.05), transparent 70%);
+  --bg: #f5f2eb;
+  --panel: rgba(255, 253, 249, 0.92);
+  --surface: rgba(255, 253, 249, 0.92);
+  --surface-alt: #ebe6db;
+  --surface-elevated: #fffdf9;
+  --line: rgba(34, 45, 38, 0.12);
+  --line-strong: rgba(46, 107, 80, 0.3);
+  --text: #1b221e;
+  --muted: #5d665f;
+  --accent: #2e6b50;
+  --accent-strong: #1c4734;
+  --on-accent: #f9f7f2;
+  --stripe-mid: #c49860;
+  --mid: #c49860;
+  --red: #c84b4b;
+  --green: #2e6b50;
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(245, 242, 235, 0.84);
+  --page-grad:
+    radial-gradient(circle at 14% 10%, rgba(114, 162, 134, 0.2), transparent 42%),
+    radial-gradient(circle at 86% 26%, rgba(214, 184, 138, 0.26), transparent 44%),
+    radial-gradient(circle at 50% 90%, rgba(114, 146, 128, 0.14), transparent 46%),
+    linear-gradient(180deg, #faf7f1 0%, #f1ece2 100%);
+  --card-surface: rgba(255, 253, 249, 0.92);
+  --card-shadow: 0 20px 48px -18px rgba(24, 34, 27, 0.14), 0 4px 14px -6px rgba(24, 34, 27, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+  --media-frame-bg: #ece7dc;
+  --overlay-pill: rgba(24, 34, 27, 0.74);
+  --ambient-color-1: #4d8f72;
+  --ambient-color-2: #c49860;
+  --ambient-opacity: 0.22;
 }
 .app.theme-minimal .wordmark,
 .app.theme-minimal .brand-name {
-  background: linear-gradient(180deg, #181916 0 46%, #165e3f 46%);
+  background: linear-gradient(135deg, #1b221e 0%, #2e6b50 58%, #b98f5c 100%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
 }
 .app.theme-minimal .avatar-ring::before {
-  background: conic-gradient(#165e3f, #d7d2c6, #181916, #165e3f);
+  background: conic-gradient(#2e6b50, #d8c29d, #1b221e, #4d8f72, #2e6b50);
 }
-.app.theme-minimal .avatar {
-  background: #ffffff;
-}
-.app.theme-minimal .tricolor-line {
-  background: linear-gradient(90deg, transparent, #181916 20%, #165e3f 50%, #181916 80%, transparent);
-}
-.app.theme-minimal .chips li {
-  background: #ffffff;
-}
+.app.theme-minimal .avatar { background: #fffdf9; }
 
-/* ---------- 03. HERITAGE (Mesopotamian Pine & Iraqi Tricolor) ---------- */
+/* ---------- 03. HERITAGE (Emerald Night & Iraqi Tricolor Gold) ---------- */
 .app.theme-heritage,
 .app.heritage {
-  --bg: #0a120d;
-  --panel: #111b15;
-  --surface: #111b15;
-  --surface-alt: #17251c;
-  --surface-elevated: #1f3025;
-  --line: #eae3d324;
-  --line-strong: #d5b9824f;
-  --text: #f4f1ea;
-  --muted: #acb7ac;
-  --accent: #e25163;
+  --bg: #0b140f;
+  --panel: rgba(18, 30, 23, 0.86);
+  --surface: rgba(18, 30, 23, 0.86);
+  --surface-alt: rgba(28, 46, 35, 0.72);
+  --surface-elevated: #15251c;
+  --line: rgba(232, 206, 148, 0.2);
+  --line-strong: rgba(232, 206, 148, 0.4);
+  --text: #f6f2e8;
+  --muted: #b4c2b5;
+  --accent: #e84f60;
+  --accent-strong: #b02436;
   --on-accent: #ffffff;
-  --stripe-mid: #3fa26f;
-  --mid: #3fa26f;
-  --red: #e25163;
-  --green: #3fa26f;
-  --season-radius: 18px;
-  --control-radius: 12px;
-  --shadow-color: rgba(4, 10, 6, 0.6);
-  --card-surface: linear-gradient(160deg, #16231b, #101914);
-  --card-shadow: 0 22px 46px -30px rgba(3, 8, 5, 0.72), inset 0 1px 0 rgba(213, 185, 130, 0.12);
-  background-image:
-    radial-gradient(60% 420px at 85% 6%, rgba(226, 81, 99, 0.1), transparent 65%),
-    radial-gradient(65% 440px at 10% 82%, rgba(63, 162, 111, 0.11), transparent 65%),
-    repeating-linear-gradient(135deg, transparent 0 42px, rgba(213, 185, 130, 0.02) 42px 43px);
+  --stripe-mid: #44b87c;
+  --mid: #44b87c;
+  --red: #e84f60;
+  --green: #44b87c;
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(11, 20, 15, 0.84);
+  --page-grad:
+    radial-gradient(circle at 14% 12%, rgba(232, 79, 96, 0.2), transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(68, 184, 124, 0.22), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(224, 188, 108, 0.14), transparent 46%),
+    linear-gradient(180deg, #0b1610 0%, #0e1c14 55%, #070e0a 100%);
+  --card-shadow: 0 28px 66px -22px rgba(0, 0, 0, 0.68), 0 0 38px rgba(68, 184, 124, 0.1), inset 0 1px 0 rgba(232, 206, 148, 0.16);
+  --ambient-color-1: #e8c97a;
+  --ambient-color-2: #44b87c;
+  --ambient-opacity: 0.34;
 }
 .app.theme-heritage .avatar-ring::before {
-  background: conic-gradient(var(--red), #f4f1ea, var(--green), #d5b982, var(--red));
+  background: conic-gradient(var(--red), #fff7ea, var(--green), #e8c97a, var(--red));
 }
 .app.theme-heritage > header {
-  border-bottom: 1px solid rgba(213, 185, 130, 0.25);
+  border-bottom: 1px solid rgba(232, 206, 148, 0.28);
 }
 
 /* ---------- Common Light-Theme Surface Guardrail ---------- */
@@ -171,14 +198,12 @@
   .theme-school,
   .theme-autumn
 ) {
-  --card-surface: linear-gradient(180deg, var(--surface-elevated), var(--panel));
-  --card-shadow: 0 14px 34px -22px var(--shadow-color), inset 0 1px 0 rgba(255, 255, 255, 0.85);
+  --card-surface: linear-gradient(180deg, rgba(255, 255, 255, 0.94), var(--panel));
+  --card-shadow: 0 22px 50px -18px var(--shadow-color), 0 6px 18px -8px rgba(0, 0, 0, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.96);
   --media-frame-bg: var(--surface-alt);
-  --scrim-bg: rgba(24, 20, 18, 0.62);
-  --overlay-pill: rgba(24, 22, 20, 0.72);
+  --overlay-pill: rgba(24, 22, 24, 0.74);
   --overlay-pill-text: #fff;
 }
-
 .app:is(
   .theme-valentines,
   .theme-spring,
@@ -189,123 +214,153 @@
   .theme-school,
   .theme-autumn
 ) .avatar {
-  background: var(--panel);
+  background: var(--surface-elevated);
 }
 
-/* ---------- 04. NEW YEAR (Midnight Skyline & Champagne Gold) ---------- */
+/* ---------- 04. NEW YEAR (Midnight Navy, Champagne Gold & Silver) ---------- */
 .app.theme-new-year {
-  --season-radius: 6px;
-  --control-radius: 5px;
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
-  --card-surface: linear-gradient(160deg, #192844, #121c30);
-  --card-shadow: 0 20px 44px -26px rgba(3, 8, 22, 0.75), inset 0 1px 0 rgba(247, 223, 160, 0.14);
-  background-image:
-    radial-gradient(circle at 80% 7%, #f2b35e28 0 2px, transparent 3px),
-    radial-gradient(circle at 18% 24%, #8eddf222 0 1.5px, transparent 2.5px),
-    radial-gradient(circle at 66% 18%, #fff6da20 0 1px, transparent 2px),
-    radial-gradient(ellipse at 50% -18%, #2e568d6b, transparent 58%);
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(8, 14, 31, 0.86);
+  --season-border: 1px solid rgba(242, 201, 107, 0.28);
+  --page-grad:
+    radial-gradient(circle at 18% 12%, rgba(242, 201, 107, 0.28), transparent 36%),
+    radial-gradient(circle at 82% 18%, rgba(143, 177, 235, 0.26), transparent 38%),
+    radial-gradient(circle at 50% 88%, rgba(37, 62, 118, 0.58), transparent 46%),
+    linear-gradient(180deg, #070b18 0%, #0d1630 56%, #060a14 100%);
+  --card-surface: linear-gradient(160deg, rgba(20, 34, 68, 0.86), rgba(13, 22, 46, 0.9));
+  --card-shadow: 0 30px 72px -20px rgba(0, 0, 0, 0.72), 0 0 42px rgba(242, 201, 107, 0.14), inset 0 1px 0 rgba(255, 238, 184, 0.22);
+  --ambient-color-1: #f2c96b;
+  --ambient-color-2: #a8c7fa;
+  --ambient-opacity: 0.5;
 }
 .app.theme-new-year .brand-name,
 .app.theme-new-year .wordmark {
-  letter-spacing: 0.2em;
-}
-.app.theme-new-year .link-card:hover,
-.app.theme-new-year .card:hover {
-  border-color: color-mix(in srgb, var(--accent) 72%, transparent);
+  background: linear-gradient(90deg, #fff3c4, #e2eaf5, #f2c96b);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 
-/* ---------- 05. WINTER (Baghdad Mist & Frosted Slate Glass) ---------- */
+/* ---------- 05. WINTER (Arctic Glass, Frost Cyan & Warm Amber) ---------- */
 .app.theme-winter {
-  --season-radius: 24px;
-  --control-radius: 14px;
-  --season-border: 1px solid color-mix(in srgb, var(--mid) 36%, var(--line));
-  --card-surface: linear-gradient(160deg, rgba(28, 48, 70, 0.86), rgba(20, 35, 52, 0.92));
-  --card-shadow: 0 18px 42px -26px rgba(5, 13, 24, 0.65), inset 0 1px 0 rgba(210, 234, 245, 0.16);
-  background-image:
-    radial-gradient(circle at 82% 14%, #d6eef822 0 2px, transparent 3px),
-    radial-gradient(circle at 22% 38%, #f2ca8f1a 0 2px, transparent 3px),
-    linear-gradient(148deg, rgba(142, 192, 214, 0.08), transparent 42%),
-    radial-gradient(ellipse at 50% -10%, rgba(142, 192, 214, 0.2), transparent 58%);
-}
-.app.theme-winter .card,
-.app.theme-winter .link-card {
-  backdrop-filter: blur(8px);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(11, 22, 38, 0.84);
+  --season-border: 1px solid rgba(148, 210, 240, 0.28);
+  --page-grad:
+    radial-gradient(circle at 16% 12%, rgba(124, 208, 245, 0.26), transparent 38%),
+    radial-gradient(circle at 84% 20%, rgba(247, 201, 137, 0.18), transparent 38%),
+    radial-gradient(circle at 50% 88%, rgba(44, 88, 128, 0.5), transparent 46%),
+    linear-gradient(180deg, #091322 0%, #10243d 55%, #08111e 100%);
+  --card-surface: linear-gradient(160deg, rgba(24, 46, 74, 0.82), rgba(16, 32, 54, 0.88));
+  --card-shadow: 0 28px 66px -20px rgba(3, 12, 26, 0.68), 0 0 38px rgba(124, 208, 245, 0.14), inset 0 1px 0 rgba(214, 242, 255, 0.24);
+  --ambient-color-1: #9de0ff;
+  --ambient-color-2: #f7c989;
+  --ambient-opacity: 0.48;
 }
 
-/* ---------- 06. CHRISTMAS (Evergreen Velvet & Antique Gold) ---------- */
+/* ---------- 06. CHRISTMAS (Evergreen Velvet, Ruby Crimson & Gold) ---------- */
 .app.theme-christmas {
-  --season-radius: 10px 24px 10px 24px;
-  --control-radius: 10px;
-  --season-border: 1px solid color-mix(in srgb, var(--stripe-mid) 38%, var(--line));
-  --card-surface: linear-gradient(165deg, #1d322e, #142321);
-  --card-shadow: 0 20px 44px -26px rgba(4, 14, 10, 0.72), inset 0 1px 0 rgba(228, 199, 133, 0.18);
-  background-image:
-    repeating-linear-gradient(135deg, transparent 0 46px, rgba(228, 199, 133, 0.025) 46px 47px, transparent 47px 92px),
-    radial-gradient(ellipse at 18% 0%, rgba(210, 84, 68, 0.22), transparent 48%),
-    radial-gradient(ellipse at 86% 65%, rgba(46, 125, 101, 0.2), transparent 50%);
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(11, 28, 21, 0.86);
+  --season-border: 1px solid rgba(242, 201, 107, 0.28);
+  --page-grad:
+    radial-gradient(circle at 16% 12%, rgba(224, 58, 72, 0.28), transparent 38%),
+    radial-gradient(circle at 86% 16%, rgba(242, 201, 107, 0.22), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(24, 96, 68, 0.56), transparent 48%),
+    linear-gradient(180deg, #0b1c15 0%, #102a20 55%, #091712 100%);
+  --card-surface: linear-gradient(165deg, rgba(22, 54, 42, 0.86), rgba(16, 38, 30, 0.9));
+  --card-shadow: 0 30px 72px -20px rgba(0, 0, 0, 0.7), 0 0 40px rgba(242, 201, 107, 0.14), inset 0 1px 0 rgba(255, 234, 178, 0.2);
+  --ambient-color-1: #f2c96b;
+  --ambient-color-2: #e84b5a;
+  --ambient-opacity: 0.48;
+}
+.app.theme-christmas .brand-name,
+.app.theme-christmas .wordmark {
+  background: linear-gradient(90deg, #fff5d6, #f2c96b, #ff8b96);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .app.theme-christmas .christmas-santa-hat {
   animation: santa-hat-bob 4.8s ease-in-out infinite;
 }
 
-/* ---------- 07. VALENTINE'S DAY (Letterpress Cream & Burgundy) ---------- */
+/* ---------- 07. VALENTINE'S DAY (Velvet Blush, Deep Rose & Champagne) ---------- */
 .app.theme-valentines {
-  --season-radius: 24px 24px 10px 24px;
-  --control-radius: 12px;
-  --theme-font-heading: var(--font-serif-ar);
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
-  --card-shadow: 0 14px 30px -20px rgba(142, 38, 56, 0.18), inset 0 1px 0 #ffffff;
-  background-image:
-    radial-gradient(ellipse at 10% 88%, rgba(213, 129, 126, 0.2), transparent 42%),
-    radial-gradient(ellipse at 92% 6%, rgba(142, 38, 56, 0.08), transparent 40%),
-    radial-gradient(circle at 50% 0%, rgba(255, 250, 244, 0.9), transparent 55%);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(252, 242, 244, 0.86);
+  --season-border: 1px solid rgba(194, 41, 82, 0.2);
+  --page-grad:
+    radial-gradient(circle at 12% 14%, rgba(238, 120, 152, 0.3), transparent 40%),
+    radial-gradient(circle at 86% 20%, rgba(194, 41, 82, 0.14), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(255, 198, 214, 0.4), transparent 48%),
+    linear-gradient(180deg, #fff6f8 0%, #faeaee 58%, #f6e2e8 100%);
+  --ambient-color-1: #e85f86;
+  --ambient-color-2: #f4a4b8;
+  --ambient-opacity: 0.36;
 }
 .app.theme-valentines .card-body h3,
 .app.theme-valentines .page > h1 {
   font-family: var(--font-serif-ar);
-  letter-spacing: 0;
 }
 
-/* ---------- 08. SPRING (Botanical Linen & Fern Sage) ---------- */
+/* ---------- 08. SPRING (p666z Sakura Pink & Botanical Sage) ---------- */
 .app.theme-spring {
-  --season-radius: 22px 8px 22px 8px;
-  --control-radius: 12px;
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 25%, var(--line));
-  --card-shadow: 0 14px 32px -22px rgba(45, 100, 78, 0.18), inset 0 1px 0 #ffffff;
-  background-image:
-    radial-gradient(ellipse at 12% 16%, rgba(214, 130, 114, 0.16), transparent 34%),
-    radial-gradient(ellipse at 88% 76%, rgba(45, 100, 78, 0.1), transparent 38%),
-    radial-gradient(ellipse at 50% 0%, rgba(255, 253, 247, 0.8), transparent 56%);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(251, 245, 246, 0.86);
+  --season-border: 1px solid rgba(212, 108, 140, 0.22);
+  --page-grad:
+    radial-gradient(circle at 12% 14%, rgba(244, 154, 180, 0.34), transparent 38%),
+    radial-gradient(circle at 86% 22%, rgba(100, 178, 142, 0.28), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(248, 212, 224, 0.36), transparent 48%),
+    linear-gradient(180deg, #fff9fa 0%, #f7eff2 55%, #edf6f1 100%);
+  --ambient-color-1: #ee8aa9;
+  --ambient-color-2: #5aa885;
+  --ambient-opacity: 0.38;
 }
 
-/* ---------- 09. NOWRUZ (Equinox Geometry & Saffron Emerald) ---------- */
+/* ---------- 09. NOWRUZ (Radiant Spring Emerald & Saffron Sun) ---------- */
 .app.theme-nowruz {
-  --season-radius: 8px;
-  --control-radius: 6px;
-  --season-border: 1px solid color-mix(in srgb, var(--mid) 44%, var(--line));
-  --card-shadow: 0 14px 30px -22px rgba(22, 104, 82, 0.18), inset 0 1px 0 #ffffff;
-  background-image:
-    repeating-conic-gradient(from 45deg at 96% 4%, rgba(212, 162, 67, 0.06) 0 12.5%, transparent 0 25%),
-    radial-gradient(circle at 6% 88%, rgba(22, 104, 82, 0.12), transparent 38%);
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(244, 251, 245, 0.86);
+  --season-border: 1px solid rgba(20, 128, 92, 0.22);
+  --page-grad:
+    radial-gradient(circle at 14% 12%, rgba(229, 169, 46, 0.26), transparent 38%),
+    radial-gradient(circle at 88% 20%, rgba(20, 156, 108, 0.26), transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(128, 218, 168, 0.24), transparent 48%),
+    linear-gradient(180deg, #f9fdf8 0%, #edf7ef 58%, #f8f1dd 100%);
+  --ambient-color-1: #1ca676;
+  --ambient-color-2: #e5a92e;
+  --ambient-opacity: 0.36;
 }
 
-/* ---------- 10. RAMADAN (Indigo Twilight & Lantern Gold) ---------- */
+/* ---------- 10. RAMADAN (Indigo Velvet, Lantern Gold & Amethyst) ---------- */
 .app.theme-ramadan {
-  --season-radius: 10px 10px 28px 28px;
-  --control-radius: 10px;
-  --theme-font-heading: var(--font-serif-ar);
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 42%, var(--line));
-  --card-surface: linear-gradient(165deg, #1b224a, #121735);
-  --card-shadow: 0 22px 46px -28px rgba(4, 7, 24, 0.78), inset 0 1px 0 rgba(231, 198, 103, 0.2);
-  background-image:
-    radial-gradient(circle at 88% 8%, rgba(231, 198, 103, 0.18) 0 2px, transparent 3px),
-    repeating-linear-gradient(90deg, transparent 0 56px, rgba(231, 198, 103, 0.03) 56px 57px),
-    radial-gradient(ellipse at 50% -4%, rgba(102, 82, 178, 0.28), transparent 54%);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(12, 16, 43, 0.86);
+  --season-border: 1px solid rgba(240, 204, 105, 0.3);
+  --page-grad:
+    radial-gradient(circle at 18% 12%, rgba(240, 204, 105, 0.24), transparent 38%),
+    radial-gradient(circle at 84% 16%, rgba(154, 118, 232, 0.32), transparent 40%),
+    radial-gradient(circle at 50% 88%, rgba(44, 48, 118, 0.56), transparent 48%),
+    linear-gradient(180deg, #0b0e28 0%, #141a44 54%, #090b22 100%);
+  --card-surface: linear-gradient(165deg, rgba(26, 32, 74, 0.86), rgba(16, 20, 52, 0.9));
+  --card-shadow: 0 30px 72px -20px rgba(4, 6, 28, 0.76), 0 0 44px rgba(240, 204, 105, 0.16), inset 0 1px 0 rgba(255, 232, 166, 0.22);
+  --ambient-color-1: #f0cc69;
+  --ambient-color-2: #ad94f0;
+  --ambient-opacity: 0.5;
 }
 .app.theme-ramadan .avatar-ring,
 .app.theme-eid-fitr .avatar-ring,
 .app.theme-eid-adha .avatar-ring {
-  border-radius: 30% 30% 50% 50%;
+  border-radius: 36% 36% 50% 50%;
 }
 .app.theme-ramadan .avatar,
 .app.theme-eid-fitr .avatar,
@@ -317,164 +372,202 @@
   font-family: var(--font-serif-ar);
 }
 
-/* ---------- 11. EID AL-FITR (Tigris Morning & Celebratory Teal Gold) ---------- */
+/* ---------- 11. EID AL-FITR (Luminous Tigris Dawn & Festive Gold) ---------- */
 .app.theme-eid-fitr {
-  --season-radius: 22px 10px 22px 10px;
-  --control-radius: 12px;
-  --theme-font-heading: var(--font-serif-ar);
-  --season-border: 1px solid color-mix(in srgb, var(--mid) 40%, var(--line));
-  --card-shadow: 0 14px 32px -22px rgba(23, 64, 58, 0.18), inset 0 1px 0 #ffffff;
-  background-image:
-    radial-gradient(circle at 50% 0%, rgba(201, 162, 79, 0.18), transparent 46%),
-    repeating-linear-gradient(45deg, transparent 0 38px, rgba(23, 64, 58, 0.025) 38px 39px);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(242, 250, 246, 0.86);
+  --season-border: 1px solid rgba(216, 165, 61, 0.28);
+  --page-grad:
+    radial-gradient(circle at 14% 12%, rgba(216, 165, 61, 0.26), transparent 38%),
+    radial-gradient(circle at 86% 20%, rgba(21, 138, 114, 0.24), transparent 40%),
+    radial-gradient(circle at 50% 90%, rgba(168, 224, 198, 0.26), transparent 48%),
+    linear-gradient(180deg, #f8fcf9 0%, #eaf5ef 56%, #f9f2e1 100%);
+  --ambient-color-1: #d8a53d;
+  --ambient-color-2: #1c967e;
+  --ambient-opacity: 0.34;
 }
 .app.theme-eid-fitr .card-body h3,
 .app.theme-eid-fitr .page > h1 {
   font-family: var(--font-serif-ar);
 }
 
-/* ---------- 12. EID AL-ADHA (Sandstone Arch & Burnished Brass) ---------- */
+/* ---------- 12. EID AL-ADHA (Warm Courtyard Sandstone & Oasis Green) ---------- */
 .app.theme-eid-adha {
-  --season-radius: 18px 18px 6px 6px;
-  --control-radius: 10px;
-  --theme-font-heading: var(--font-serif-ar);
-  --season-border: 1px solid color-mix(in srgb, var(--mid) 38%, var(--line));
-  --card-shadow: 0 14px 30px -20px rgba(42, 36, 30, 0.18), inset 0 1px 0 #fffdf8;
-  background-image:
-    radial-gradient(ellipse at 50% 0%, rgba(189, 131, 61, 0.2), transparent 50%),
-    linear-gradient(90deg, transparent 49.8%, rgba(189, 131, 61, 0.06) 50%, transparent 50.2%);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(249, 241, 228, 0.86);
+  --season-border: 1px solid rgba(212, 148, 58, 0.28);
+  --page-grad:
+    radial-gradient(circle at 14% 10%, rgba(212, 148, 58, 0.28), transparent 40%),
+    radial-gradient(circle at 86% 22%, rgba(22, 116, 84, 0.2), transparent 42%),
+    radial-gradient(circle at 50% 92%, rgba(238, 206, 152, 0.34), transparent 48%),
+    linear-gradient(180deg, #fcf7ee 0%, #f3e6cf 100%);
+  --ambient-color-1: #d4943a;
+  --ambient-color-2: #1e7a5a;
+  --ambient-opacity: 0.32;
 }
 .app.theme-eid-adha .card-body h3,
 .app.theme-eid-adha .page > h1 {
   font-family: var(--font-serif-ar);
 }
 
-/* ---------- 13. SUMMER (Sunlit Sand & Turquoise Lagoon) ---------- */
+/* ---------- 13. SUMMER (Turquoise Lagoon, Sunlit Honey & Coral) ---------- */
 .app.theme-summer {
-  --season-radius: 24px;
-  --control-radius: 14px;
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 28%, var(--line));
-  --card-shadow: 0 14px 30px -20px rgba(19, 102, 99, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.72);
-  background-image:
-    repeating-linear-gradient(0deg, transparent 0 34px, rgba(19, 102, 99, 0.045) 34px 35px),
-    radial-gradient(ellipse at 82% -2%, rgba(255, 214, 102, 0.34), transparent 44%),
-    radial-gradient(ellipse at 12% 85%, rgba(217, 114, 69, 0.15), transparent 45%);
+  --season-radius: 30px;
+  --control-radius: 22px;
+  --header-bg: rgba(255, 244, 223, 0.84);
+  --season-border: 1px solid rgba(14, 138, 132, 0.24);
+  --page-grad:
+    radial-gradient(circle at 12% 10%, rgba(255, 198, 72, 0.38), transparent 38%),
+    radial-gradient(circle at 88% 18%, rgba(24, 186, 180, 0.3), transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(242, 118, 68, 0.22), transparent 46%),
+    linear-gradient(180deg, #fff9ec 0%, #ffedd0 56%, #e7f6f4 100%);
+  --ambient-color-1: #16aba4;
+  --ambient-color-2: #f27844;
+  --ambient-opacity: 0.38;
 }
 .app.theme-summer .avatar-ring {
-  border-radius: 28px 50% 28px 50%;
+  border-radius: 36% 50% 36% 50%;
   transform: rotate(-3deg);
 }
 .app.theme-summer .avatar {
   transform: rotate(3deg);
 }
 
-/* ---------- 14. GRADUATION (Academic Teal, Laurel Gold & Copper) ---------- */
+/* ---------- 14. GRADUATION (Royal Teal Gown, Laurel Gold & Copper) ---------- */
 .app.theme-graduation {
-  --season-radius: 12px 24px 12px 24px;
-  --control-radius: 10px;
-  --season-border: 1px solid color-mix(in srgb, var(--mid) 40%, var(--line));
-  --card-surface: linear-gradient(160deg, #184747, #103535);
-  --card-shadow: 0 22px 46px -28px rgba(4, 18, 18, 0.75), inset 0 1px 0 rgba(217, 185, 95, 0.18);
-  background-image:
-    radial-gradient(circle at 90% 10%, rgba(217, 185, 95, 0.16) 0 2px, transparent 3px),
-    linear-gradient(132deg, transparent 0 48%, rgba(217, 185, 95, 0.04) 49% 50%, transparent 51%),
-    radial-gradient(ellipse at 20% 80%, rgba(224, 130, 86, 0.12), transparent 50%);
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(10, 41, 42, 0.86);
+  --season-border: 1px solid rgba(240, 184, 75, 0.28);
+  --page-grad:
+    radial-gradient(circle at 16% 12%, rgba(240, 184, 75, 0.24), transparent 38%),
+    radial-gradient(circle at 86% 18%, rgba(238, 136, 91, 0.22), transparent 38%),
+    radial-gradient(circle at 50% 90%, rgba(24, 96, 96, 0.56), transparent 48%),
+    linear-gradient(180deg, #092627 0%, #0f3a3b 54%, #071e1f 100%);
+  --card-surface: linear-gradient(160deg, rgba(20, 62, 64, 0.86), rgba(13, 44, 46, 0.9));
+  --card-shadow: 0 30px 72px -20px rgba(2, 16, 16, 0.72), 0 0 42px rgba(240, 184, 75, 0.14), inset 0 1px 0 rgba(255, 224, 152, 0.2);
+  --ambient-color-1: #f0b84b;
+  --ambient-color-2: #ee885b;
+  --ambient-opacity: 0.45;
 }
 
-/* ---------- 15. SCHOOL (Ruled Urban Notebook & Fountain-Pen Teal) ---------- */
+/* ---------- 15. SCHOOL (Modern Sapphire Notebook & Sunny Amber) ---------- */
 .app.theme-school {
-  --season-radius: 6px;
-  --control-radius: 6px;
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 30%, var(--line));
-  --card-shadow: 4px 5px 0 color-mix(in srgb, var(--mid) 30%, transparent), 0 10px 22px -18px rgba(23, 74, 91, 0.22);
-  background-image:
-    linear-gradient(rgba(23, 74, 91, 0.065) 1px, transparent 1px),
-    linear-gradient(90deg, rgba(23, 74, 91, 0.065) 1px, transparent 1px);
-  background-size: 26px 26px;
+  --season-radius: 24px;
+  --control-radius: 16px;
+  --header-bg: rgba(244, 247, 252, 0.88);
+  --season-border: 1px solid rgba(28, 92, 168, 0.2);
+  --page-grad:
+    radial-gradient(circle at 12% 10%, rgba(28, 118, 218, 0.18), transparent 38%),
+    radial-gradient(circle at 88% 20%, rgba(242, 162, 42, 0.2), transparent 38%),
+    linear-gradient(rgba(28, 92, 168, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(28, 92, 168, 0.045) 1px, transparent 1px),
+    linear-gradient(180deg, #f8fbff 0%, #edf3fc 100%);
+  background-size: auto, auto, 28px 28px, 28px 28px, auto;
+  --ambient-color-1: #1c76da;
+  --ambient-color-2: #f29e26;
+  --ambient-opacity: 0.3;
 }
-.app.theme-school .avatar-ring {
-  border-radius: 20px;
-}
-.app.theme-school .avatar {
-  border-radius: 16px;
-}
-.app.theme-school .brand-name,
-.app.theme-school .wordmark {
-  letter-spacing: 0.1em;
-}
+.app.theme-school .avatar-ring { border-radius: 30px; }
+.app.theme-school .avatar { border-radius: 26px; }
 
-/* ---------- 16. AUTUMN (Cinnamon Parchment & Rust Foliage) ---------- */
+/* ---------- 16. AUTUMN (p666z Copper, Terracotta, Amber & Cream) ---------- */
 .app.theme-autumn {
-  --season-radius: 20px 6px 20px 6px;
-  --control-radius: 10px;
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 26%, var(--line));
-  --card-shadow: 0 14px 30px -20px rgba(142, 61, 44, 0.18), inset 0 1px 0 #fffdf9;
-  background-image:
-    radial-gradient(ellipse at 6% 18%, rgba(199, 106, 58, 0.18), transparent 38%),
-    radial-gradient(ellipse at 92% 78%, rgba(142, 61, 44, 0.12), transparent 40%);
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(250, 241, 230, 0.86);
+  --season-border: 1px solid rgba(196, 83, 36, 0.22);
+  --page-grad:
+    radial-gradient(circle at 14% 12%, rgba(217, 140, 63, 0.34), transparent 40%),
+    radial-gradient(circle at 86% 24%, rgba(200, 90, 42, 0.24), transparent 42%),
+    radial-gradient(circle at 50% 90%, rgba(235, 186, 128, 0.3), transparent 48%),
+    linear-gradient(180deg, #fcf6ee 0%, #f3e4d2 100%);
+  --ambient-color-1: #d98c3f;
+  --ambient-color-2: #c45324;
+  --ambient-opacity: 0.38;
 }
 
-/* ---------- 17. HALLOWEEN (Velvet Nocturne & Sculpted Amber) ---------- */
+/* ---------- 17. HALLOWEEN (p666z Deep Purple, Pumpkin Orange & Lavender) ---------- */
 .app.theme-halloween {
-  --season-radius: 14px 26px 14px 26px;
-  --control-radius: 12px;
-  --season-border: 1px dashed color-mix(in srgb, var(--accent) 44%, var(--line));
-  --card-surface: linear-gradient(160deg, #24212f, #181720);
-  --card-shadow: 0 20px 44px -26px rgba(5, 4, 10, 0.78), inset 0 1px 0 rgba(242, 162, 79, 0.14);
-  background-image:
-    radial-gradient(ellipse at 80% 10%, rgba(242, 162, 79, 0.18), transparent 34%),
-    radial-gradient(ellipse at 16% 78%, rgba(154, 109, 138, 0.2), transparent 40%);
+  --season-radius: 28px;
+  --control-radius: 20px;
+  --header-bg: rgba(13, 8, 23, 0.86);
+  --season-border: 1px solid rgba(255, 138, 36, 0.34);
+  --page-grad:
+    radial-gradient(circle at 12% 16%, rgba(255, 122, 24, 0.28), transparent 36%),
+    radial-gradient(circle at 86% 12%, rgba(122, 59, 191, 0.42), transparent 40%),
+    radial-gradient(circle at 50% 92%, rgba(245, 166, 35, 0.2), transparent 42%),
+    linear-gradient(180deg, #0b0614 0%, #150c26 52%, #090512 100%);
+  --card-surface: linear-gradient(160deg, rgba(34, 18, 58, 0.86), rgba(20, 12, 36, 0.9));
+  --card-shadow: 0 32px 84px -18px rgba(0, 0, 0, 0.74), 0 0 46px rgba(255, 122, 24, 0.16), inset 0 1px 0 rgba(255, 196, 120, 0.2);
+  --ambient-color-1: #ff7a18;
+  --ambient-color-2: #c4a7f5;
+  --ambient-opacity: 0.56;
+}
+.app.theme-halloween .brand-name,
+.app.theme-halloween .wordmark {
+  background: linear-gradient(90deg, #ff9e3d, #e1c7ff);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
 }
 .app.theme-halloween .avatar-ring {
-  filter: drop-shadow(0 0 18px rgba(154, 109, 138, 0.35));
+  filter: drop-shadow(0 0 22px rgba(255, 122, 24, 0.38));
 }
 
-/* ---------- 18. IRAQI NATIONAL DAY (Commanding Civic Slate & Tricolor) ---------- */
+/* ---------- 18. IRAQI NATIONAL DAY (Commanding Civic Slate & Vivid Tricolor) ---------- */
 .app.theme-iraqi-national {
-  --bg: #0a0f14;
-  --panel: #121922;
-  --surface: #121922;
-  --surface-alt: #19222d;
-  --surface-elevated: #202c3a;
-  --line: #f2c14e2e;
-  --line-strong: #f2c14e61;
-  --text: #fff8ee;
-  --muted: #d2cabd;
+  --bg: #080e14;
+  --panel: rgba(16, 24, 34, 0.86);
+  --surface: rgba(16, 24, 34, 0.86);
+  --surface-alt: rgba(242, 193, 78, 0.1);
+  --surface-elevated: #162230;
+  --line: rgba(242, 193, 78, 0.24);
+  --line-strong: rgba(242, 193, 78, 0.5);
+  --text: #fff9ef;
+  --muted: #cfc8bb;
   --accent: #f2c14e;
+  --accent-strong: #cf9218;
   --on-accent: #1f1503;
   --stripe-mid: #ffffff;
   --mid: #ffffff;
-  --red: #ce1126;
-  --green: #008a45;
-  --season-radius: 6px;
-  --control-radius: 5px;
-  --season-border: 1px solid color-mix(in srgb, var(--accent) 34%, var(--line));
-  --card-surface: linear-gradient(160deg, #19232e, #10161e);
-  --card-shadow: 0 22px 46px -28px rgba(2, 5, 10, 0.8), inset 0 1px 0 rgba(242, 193, 78, 0.18);
-  background-image:
-    radial-gradient(70% 420px at 100% 70px, rgba(206, 17, 38, 0.28), transparent 65%),
-    radial-gradient(70% 460px at 0% 520px, rgba(0, 138, 69, 0.26), transparent 65%),
-    radial-gradient(50% 240px at 50% 0%, rgba(242, 193, 78, 0.1), transparent 70%);
+  --red: #e01b32;
+  --green: #0fa656;
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --header-bg: rgba(8, 14, 20, 0.86);
+  --season-border: 1px solid rgba(242, 193, 78, 0.32);
+  --page-grad:
+    radial-gradient(circle at 92% 10%, rgba(224, 27, 50, 0.34), transparent 40%),
+    radial-gradient(circle at 8% 82%, rgba(15, 166, 86, 0.32), transparent 42%),
+    radial-gradient(circle at 50% 6%, rgba(242, 193, 78, 0.2), transparent 44%),
+    linear-gradient(180deg, #091017 0%, #0e1620 56%, #070b10 100%);
+  --card-surface: linear-gradient(160deg, rgba(22, 34, 48, 0.88), rgba(14, 21, 30, 0.92));
+  --card-shadow: 0 30px 72px -20px rgba(0, 0, 0, 0.78), 0 0 42px rgba(242, 193, 78, 0.14), inset 0 1px 0 rgba(255, 224, 140, 0.2);
+  --ambient-color-1: #f2c14e;
+  --ambient-color-2: #0fa656;
+  --ambient-opacity: 0.44;
 }
 .app.theme-iraqi-national > header {
   border-bottom: 3px solid transparent;
-  border-image: linear-gradient(90deg, #ce1126 33%, #f7f4ee 33% 66%, #008a45 66%) 1;
+  border-image: linear-gradient(90deg, #e01b32 33%, #ffffff 33% 66%, #0fa656 66%) 1;
 }
 .app.theme-iraqi-national .brand-name,
 .app.theme-iraqi-national .wordmark,
 .theme-mini-site.app.theme-iraqi-national .theme-mini-profile strong {
-  background: linear-gradient(180deg, #f2384c 0 35%, #ffffff 35% 66%, #1fbf6b 66%);
+  background: linear-gradient(180deg, #ff3b4e 0 35%, #ffffff 35% 66%, #1fbf6b 66%);
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
-  letter-spacing: 0.12em;
 }
 .app.theme-iraqi-national .avatar-ring::before {
-  background: conic-gradient(#ce1126, #ffffff, #008a45, #f2c14e, #ce1126);
-  animation-duration: 10s;
+  background: conic-gradient(#e01b32, #ffffff, #0fa656, #f2c14e, #e01b32);
+  animation-duration: 9s;
 }
 
-/* ---------- Unified Seasonal Structural Harmony ---------- */
+/* ---------- Unified Seasonal Polish ---------- */
 .app[data-seasonal="true"] :is(.card, .link-card, .posts-gallery) {
   border: var(--season-border);
   border-radius: var(--season-radius);
@@ -482,8 +575,9 @@
   box-shadow: var(--card-shadow);
 }
 
-.app[data-seasonal="true"]:not(.theme-iraqi-national) :is(.wordmark, .brand-name) {
-  background: linear-gradient(135deg, var(--accent), var(--mid));
+.app[data-seasonal="true"]:not(.theme-iraqi-national):not(.theme-new-year):not(.theme-christmas):not(.theme-halloween)
+  :is(.wordmark, .brand-name) {
+  background: linear-gradient(125deg, var(--accent), var(--mid));
   -webkit-background-clip: text;
   background-clip: text;
   color: transparent;
@@ -497,23 +591,65 @@
   background: linear-gradient(90deg, transparent, var(--accent) 18%, var(--accent) 34%, var(--text) 34% 66%, var(--mid) 66% 82%, transparent);
 }
 
-.app[data-seasonal="true"] .chips li:nth-child(1) { border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
-.app[data-seasonal="true"] .chips li:nth-child(2) { border-color: color-mix(in srgb, var(--mid) 60%, transparent); }
+.app[data-seasonal="true"] .chips li:nth-child(1) { border-color: color-mix(in srgb, var(--accent) 55%, transparent); }
+.app[data-seasonal="true"] .chips li:nth-child(2) { border-color: color-mix(in srgb, var(--mid) 55%, transparent); }
 .app[data-seasonal="true"] .chips li:nth-child(3) { border-color: color-mix(in srgb, var(--line-strong) 90%, transparent); }
 
 .app[data-seasonal="true"] .profile {
-  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 14%, transparent), transparent 72%) center top / 100% 100% no-repeat;
+  background: radial-gradient(closest-side, color-mix(in srgb, var(--accent) 20%, transparent), transparent 72%) center top / 100% 100% no-repeat;
 }
 
 .app[data-seasonal="true"] .avatar-ring {
   padding: 5px;
-  box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 12%, transparent), 0 22px 54px -22px var(--accent);
+  box-shadow:
+    0 0 0 7px color-mix(in srgb, var(--accent) 15%, transparent),
+    0 24px 60px -16px color-mix(in srgb, var(--accent) 65%, transparent);
 }
 
 .app[data-seasonal="true"] .link-icon {
-  background: var(--accent);
+  background: var(--cta-bg);
   color: var(--on-accent);
   border-color: transparent;
+  box-shadow: var(--cta-shadow);
+}
+
+/* ---------- Living Ambient Particle Layer (All 18 Themes) ---------- */
+.theme-ambient {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  pointer-events: none;
+  overflow: hidden;
+  opacity: var(--ambient-opacity, 0.35);
+}
+.theme-ambient i {
+  position: absolute;
+  display: block;
+  border-radius: 50%;
+  background: radial-gradient(circle, var(--ambient-color-1) 0%, transparent 70%);
+  filter: blur(1px);
+  animation: ambient-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+.theme-ambient i:nth-child(even) {
+  background: radial-gradient(circle, var(--ambient-color-2) 0%, transparent 70%);
+}
+.theme-ambient i:nth-child(1) { width: 120px; height: 120px; top: 8%;  left: 6%;  animation-duration: 18s; opacity: 0.4; filter: blur(22px); }
+.theme-ambient i:nth-child(2) { width: 160px; height: 160px; top: 24%; right: 4%; animation-duration: 21s; animation-delay: -5s; opacity: 0.34; filter: blur(28px); }
+.theme-ambient i:nth-child(3) { width: 140px; height: 140px; bottom: 18%; left: 10%; animation-duration: 19s; animation-delay: -9s; opacity: 0.3; filter: blur(26px); }
+.theme-ambient i:nth-child(4) { width: 10px;  height: 10px;  top: 16%; left: 22%; animation-duration: 11s; animation-delay: -2s; }
+.theme-ambient i:nth-child(5) { width: 8px;   height: 8px;   top: 42%; right: 18%; animation-duration: 13s; animation-delay: -6s; }
+.theme-ambient i:nth-child(6) { width: 12px;  height: 12px;  top: 66%; left: 28%; animation-duration: 15s; animation-delay: -4s; }
+.theme-ambient i:nth-child(7) { width: 7px;   height: 7px;   top: 30%; left: 68%; animation-duration: 10s; animation-delay: -8s; }
+.theme-ambient i:nth-child(8) { width: 11px;  height: 11px;  bottom: 28%; right: 24%; animation-duration: 14s; animation-delay: -1s; }
+
+@keyframes ambient-drift {
+  0%, 100% { transform: translate3d(0, 0, 0) scale(1); opacity: 0.55; }
+  50%      { transform: translate3d(14px, -22px, 0) scale(1.18); opacity: 1; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-ambient i { animation: none !important; }
 }
 
 /* ---------- Seasonal SVG Logos & Decor ---------- */
@@ -523,12 +659,12 @@
   inset: 0;
   pointer-events: none;
   overflow: hidden;
-  opacity: 0.92;
+  opacity: 0.96;
   contain: paint;
 }
 .app:not(.theme-mini-site) > .theme-decor {
   inset: 0 0 auto;
-  height: clamp(360px, 44vh, 540px);
+  height: clamp(380px, 46vh, 560px);
   -webkit-mask-image: var(--theme-decor-mask);
   mask-image: var(--theme-decor-mask);
 }
@@ -539,12 +675,12 @@
   height: 100%;
   object-fit: cover;
   object-position: center top;
-  opacity: 0.95;
+  opacity: 0.96;
   pointer-events: none;
   user-select: none;
 }
 .theme-decor.compact { opacity: 1; }
-.theme-decor.compact .theme-decor-art { opacity: 0.85; animation: none; }
+.theme-decor.compact .theme-decor-art { opacity: 0.9; animation: none; }
 .theme-decor-art:not([hidden]) + .theme-decor-fallback { display: none; }
 .theme-decor-fallback {
   position: absolute;
@@ -566,8 +702,8 @@
 .brand-seasonal-mark {
   display: grid;
   place-items: center;
-  width: 176px;
-  height: 64px;
+  width: 184px;
+  height: 68px;
   max-width: 100%;
   margin: 4px auto 2px;
   font-size: 0;
@@ -575,7 +711,7 @@
   background-position: center;
   background-size: contain;
   background-repeat: no-repeat;
-  filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--shadow-color) 45%, transparent));
+  filter: drop-shadow(0 8px 18px color-mix(in srgb, var(--accent) 32%, transparent));
 }
 
 .app.theme-new-year .brand-seasonal-mark { background-image: url('/themes/new-year/logo.svg'); }
@@ -614,28 +750,28 @@
 .app.theme-minimal, .like-particle.theme-minimal { --hs: url('/themes/minimal/heart.svg'); --hm: url('/themes/minimal/heart-mini.svg'); }
 .app.theme-heritage, .like-particle.theme-heritage { --hs: url('/themes/heritage/heart.svg'); --hm: url('/themes/heritage/heart-mini.svg'); }
 
-/* Like tone colors fallback */
-.theme-halloween.like-tone-0 { color: #fb923c; }
-.theme-halloween.like-tone-1 { color: #a78bfa; }
-.theme-winter.like-tone-0 { color: #b9e6ff; }
-.theme-winter.like-tone-1 { color: #f4f8ff; }
-.theme-christmas.like-tone-0 { color: #d25444; }
-.theme-christmas.like-tone-1 { color: #e4c785; }
-.theme-valentines.like-tone-0 { color: #8e2638; }
-.theme-valentines.like-tone-1 { color: #d5817e; }
-.theme-spring.like-tone-0, .theme-nowruz.like-tone-0 { color: #2d644e; }
-.theme-spring.like-tone-1, .theme-nowruz.like-tone-1 { color: #d68272; }
-.theme-ramadan.like-tone-0, .theme-eid-fitr.like-tone-0 { color: #e7c667; }
-.theme-ramadan.like-tone-1, .theme-eid-fitr.like-tone-1 { color: #a28ee0; }
-.theme-eid-adha.like-tone-0 { color: #bd833d; }
-.theme-eid-adha.like-tone-1 { color: #174035; }
-.theme-summer.like-tone-0 { color: #d97245; }
-.theme-summer.like-tone-1 { color: #136663; }
-.theme-graduation.like-tone-0 { color: #d9b95f; }
-.theme-graduation.like-tone-1 { color: #e08256; }
-.theme-school.like-tone-0 { color: #e09b32; }
-.theme-school.like-tone-1 { color: #174a5b; }
-.theme-autumn.like-tone-0 { color: #8e3d2c; }
-.theme-autumn.like-tone-1 { color: #c76a3a; }
-.theme-iraqi-national.like-tone-0 { color: #ce1126; }
-.theme-iraqi-national.like-tone-1 { color: #008a45; }
+/* Like tone colors */
+.theme-halloween.like-tone-0 { color: #ff8c2e; }
+.theme-halloween.like-tone-1 { color: #c4a7f5; }
+.theme-winter.like-tone-0 { color: #7cd0f5; }
+.theme-winter.like-tone-1 { color: #f7c989; }
+.theme-christmas.like-tone-0 { color: #e03a48; }
+.theme-christmas.like-tone-1 { color: #f2c96b; }
+.theme-valentines.like-tone-0 { color: #c22952; }
+.theme-valentines.like-tone-1 { color: #ee88a2; }
+.theme-spring.like-tone-0, .theme-nowruz.like-tone-0 { color: #d45d82; }
+.theme-spring.like-tone-1, .theme-nowruz.like-tone-1 { color: #4d8f72; }
+.theme-ramadan.like-tone-0, .theme-eid-fitr.like-tone-0 { color: #f0cc69; }
+.theme-ramadan.like-tone-1, .theme-eid-fitr.like-tone-1 { color: #ad94f0; }
+.theme-eid-adha.like-tone-0 { color: #d4943a; }
+.theme-eid-adha.like-tone-1 { color: #165c44; }
+.theme-summer.like-tone-0 { color: #f27844; }
+.theme-summer.like-tone-1 { color: #0e8a84; }
+.theme-graduation.like-tone-0 { color: #f0b84b; }
+.theme-graduation.like-tone-1 { color: #ee885b; }
+.theme-school.like-tone-0 { color: #1c5ca8; }
+.theme-school.like-tone-1 { color: #f29e26; }
+.theme-autumn.like-tone-0 { color: #c45324; }
+.theme-autumn.like-tone-1 { color: #e0913c; }
+.theme-iraqi-national.like-tone-0 { color: #e01b32; }
+.theme-iraqi-national.like-tone-1 { color: #0fa656; }

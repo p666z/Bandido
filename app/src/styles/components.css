@@ -2,51 +2,53 @@
    BANDIDO — Public Components (100% Theme-Aware Light & Dark)
    ========================================================================== */
 
-/* ---------- Buttons ---------- */
+/* ---------- Buttons (Sculptural Curved Gradient Style) ---------- */
 .cta {
-  min-height: 46px;
+  min-height: 48px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  padding: 10px 22px;
-  border: 1px solid var(--accent);
-  border-radius: var(--control-radius);
-  background: var(--accent);
+  padding: 11px 24px;
+  border: 1px solid color-mix(in srgb, var(--accent) 75%, rgba(255, 255, 255, 0.35));
+  border-radius: var(--radius-pill);
+  background: var(--cta-bg, var(--accent));
   color: var(--on-accent);
   font-weight: 700;
   font-size: 14px;
-  box-shadow: 0 8px 20px -12px var(--accent);
+  box-shadow: var(--cta-shadow, 0 12px 26px -10px var(--accent));
   transition: transform var(--dur-fast) var(--ease), filter var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 .cta:hover:not(:disabled) {
   transform: translateY(-2px);
-  filter: brightness(1.06);
-  box-shadow: 0 14px 28px -14px var(--accent);
+  filter: brightness(1.07);
+  box-shadow: 0 18px 34px -10px color-mix(in srgb, var(--accent) 68%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35);
 }
 .cta:active:not(:disabled) {
   transform: scale(0.97);
 }
 
 .secondary {
-  min-height: 42px;
+  min-height: 44px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 7px;
   border: 1px solid var(--line-strong);
-  border-radius: var(--control-radius);
-  background: color-mix(in srgb, var(--panel) 80%, transparent);
-  padding: 8px 14px;
+  border-radius: var(--radius-pill);
+  background: color-mix(in srgb, var(--panel) 84%, transparent);
+  padding: 8px 16px;
   color: var(--text);
   font-weight: 600;
   font-size: 13.5px;
-  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast);
+  box-shadow: var(--shadow-xs);
+  transition: border-color var(--dur-fast), background-color var(--dur-fast), color var(--dur-fast), transform var(--dur-fast), box-shadow var(--dur-fast);
 }
 .secondary:hover:not(:disabled) {
   border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 10%, var(--panel));
+  background: color-mix(in srgb, var(--accent) 12%, var(--panel));
   color: var(--accent);
+  box-shadow: 0 8px 22px -12px color-mix(in srgb, var(--accent) 50%, transparent);
 }
 .secondary:active:not(:disabled) {
   transform: scale(0.97);
@@ -800,10 +802,10 @@ blockquote {
   background: var(--surface-alt);
   isolation: isolate;
 }
-.post-mosaic-tile:nth-child(1) { border-radius: var(--season-radius) 5px 5px 5px; }
-.post-mosaic-tile:nth-child(2) { border-radius: 5px var(--season-radius) 5px 5px; }
-.post-mosaic-tile:nth-child(3) { border-radius: 5px 5px 5px var(--season-radius); }
-.post-mosaic-tile:nth-child(4) { border-radius: 5px 5px var(--season-radius) 5px; }
+.post-mosaic-tile:nth-child(1) { border-radius: var(--season-radius) 14px 14px 14px; }
+.post-mosaic-tile:nth-child(2) { border-radius: 14px var(--season-radius) 14px 14px; }
+.post-mosaic-tile:nth-child(3) { border-radius: 14px 14px 14px var(--season-radius); }
+.post-mosaic-tile:nth-child(4) { border-radius: 14px 14px var(--season-radius) 14px; }
 .post-mosaic-tile img {
   display: block;
   width: 100%;
@@ -1002,7 +1004,7 @@ blockquote {
   background: transparent;
   color: inherit;
   padding: 0.25rem 0.45rem;
-  border-radius: 8px;
+  border-radius: 14px;
 }
 .gallery-image-actions button:hover,
 .gallery-image-actions button[aria-pressed="true"] {
@@ -1053,7 +1055,7 @@ footer small { margin-top: 8px; font-size: 12px; opacity: 0.78; }
     max-height: calc(100dvh - 24px);
     grid-template-columns: 1fr;
     grid-template-rows: minmax(0, 1fr) auto;
-    border-radius: 16px;
+    border-radius: 24px;
   }
   .lightbox-image-wrap { min-height: 0; }
   .lightbox-image-wrap > img { height: min(64dvh, 680px); max-height: 64dvh; }

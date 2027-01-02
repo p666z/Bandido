@@ -1,14 +1,14 @@
-@import url('https://fonts.googleapis.com/css2?family=Tajawal:wght@400;500;700;800&family=Amiri:wght@400;700&family=Cinzel:wght@600;700&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=Tajawal:wght@400;500;700;800&family=Amiri:wght@400;700&family=Cinzel:wght@600;700&display=swap');
 
 /* ==========================================================================
-   BANDIDO Design System — Semantic Tokens & Foundations
+   BANDIDO Design System — Curved Editorial Tokens (inspired by p666z)
    ========================================================================== */
 
 :root {
   /* Typography */
-  --font-sans: 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
+  --font-sans: 'IBM Plex Sans Arabic', 'Tajawal', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Cinzel', Georgia, serif;
-  --font-serif-ar: 'Amiri', 'Tajawal', Georgia, serif;
+  --font-serif-ar: 'Amiri', 'IBM Plex Sans Arabic', Georgia, serif;
   --font-mono: ui-monospace, 'SFMono-Regular', Menlo, monospace;
 
   font-family: var(--font-sans);
@@ -17,15 +17,15 @@
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   -webkit-text-size-adjust: 100%;
-  line-height: 1.7;
+  line-height: 1.75;
 
   /* Brand Tricolor Defaults */
-  --red: #e8566a;
-  --green: #3f9b6a;
+  --red: #ef5b70;
+  --green: #42b87c;
 
   /* Layout Metrics */
-  --col: 580px;
-  --site-header-height: calc(64px + env(safe-area-inset-top));
+  --col: 600px;
+  --site-header-height: calc(68px + env(safe-area-inset-top));
 
   /* Spacing Scale */
   --space-1: 4px;
@@ -38,33 +38,34 @@
   --space-10: 40px;
   --space-12: 48px;
 
-  /* Radius Scale (overridden per theme personality) */
-  --radius-xs: 6px;
-  --radius-sm: 10px;
-  --radius-md: 14px;
-  --radius-lg: 20px;
-  --radius-xl: 26px;
+  /* Plush Curved Radius Scale (NO harsh square corners anywhere) */
+  --radius-xs: 12px;
+  --radius-sm: 16px;
+  --radius-md: 20px;
+  --radius-lg: 26px;
+  --radius-xl: 32px;
   --radius-pill: 999px;
-  --season-radius: 18px;
-  --control-radius: 12px;
+  --season-radius: 26px;
+  --control-radius: 18px;
+  --input-radius: 18px;
 
   /* Semantic Status Colors */
-  --status-success: #2ea36f;
-  --status-warning: #e09f3e;
-  --status-danger: #e05263;
-  --status-info: #5b9fd4;
+  --status-success: #34c27d;
+  --status-warning: #f0a838;
+  --status-danger: #ee5568;
+  --status-info: #62abeb;
 
   /* Motion & Easing */
-  --ease: cubic-bezier(0.22, 0.72, 0.24, 1);
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-spring: cubic-bezier(0.18, 0.88, 0.32, 1.15);
-  --dur-fast: 160ms;
-  --dur-base: 240ms;
-  --dur-slow: 480ms;
+  --dur-fast: 180ms;
+  --dur-base: 280ms;
+  --dur-slow: 520ms;
 
   /* Default Elevation Tokens */
   --shadow-color: rgba(0, 0, 0, 0.55);
-  --shadow-xs: 0 2px 8px -4px var(--shadow-color);
-  --shadow-sm: 0 8px 24px -14px var(--shadow-color);
-  --shadow-md: 0 18px 42px -22px var(--shadow-color);
-  --shadow-lg: 0 28px 72px -28px var(--shadow-color);
+  --shadow-xs: 0 4px 14px -6px var(--shadow-color);
+  --shadow-sm: 0 10px 26px -12px var(--shadow-color);
+  --shadow-md: 0 20px 48px -18px var(--shadow-color);
+  --shadow-lg: 0 32px 84px -22px var(--shadow-color);
 }
