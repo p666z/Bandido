@@ -158,21 +158,25 @@ function App() {
         setMosaicImages(slots);
       }).catch(() => {});
       stopPosts = onSnapshot(
-        query(collection(services.db, 'posts'), where('status', '==', 'published'), orderBy('publishedAt', 'desc')),
-        (snapshot) => setPosts(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Post))),
+        query(collection(services.db, 'posts'), where('status', '==', 'published')),
+        (snapshot) => setPosts(snapshot.docs.map((item) => ({ id: item.id, ...item.data() } as Post)).sort((left, right) => {
+          const timestamp = (value: Post['publishedAt']) => !value ? 0 : typeof value === 'string' ? Date.parse(value) : value.toDate().getTime();
+          return timestamp(right.publishedAt) - timestamp(left.publishedAt);
+        })),
         () => setConnection('تعذر تحميل المنشورات — راجع قواعد Firebase والفهرس.'),
       );
       stopSettings = onSnapshot(doc(services.db, 'settings', 'public'), (snapshot) => {
         const settings = snapshot.data() || {};
         const selected = settings.globalTheme;
-        const control = settings.themeControl as { mode?: unknown; officialTheme?: unknown; schedules?: unknown } | undefined;
+        const control = settings.themeControl as { themeId?: unknown; mode?: unknown; officialTheme?: unknown; schedules?: unknown } | undefined;
         const mode = control?.mode === 'manual' || control?.mode === 'auto' ? control.mode : (isValidTheme(selected) ? 'manual' : 'auto');
         const schedules = control && Array.isArray(control.schedules) ? control.schedules.filter((item): item is ThemeSchedule => Boolean(item && typeof item === 'object' && seasonalById[String((item as ThemeSchedule).themeId)] && typeof (item as ThemeSchedule).start === 'string' && typeof (item as ThemeSchedule).end === 'string')) : [];
         setThemeSchedules(schedules);
         const configuredOfficial = typeof settings.officialTheme === 'string' && seasonalById[settings.officialTheme]
           ? settings.officialTheme
           : typeof control?.officialTheme === 'string' && seasonalById[control.officialTheme] ? control.officialTheme : undefined;
-        const resolved = resolveTheme({ globalTheme: selected, officialTheme: configuredOfficial, mode, schedules });
+        const configuredTheme = isValidTheme(control?.themeId) ? control.themeId : selected;
+        const resolved = resolveTheme({ globalTheme: configuredTheme, officialTheme: configuredOfficial, mode, schedules });
         setAutoThemeMode(mode === 'auto');
         const updateKey = typeof settings.themeUpdatedAt === 'string' ? settings.themeUpdatedAt : '';
         const shouldApply = shouldApplyPublishedTheme(previousGlobalTheme.current, previousThemeUpdate.current, resolved, updateKey);
@@ -263,7 +267,7 @@ function App() {
             <a className="link-card" href="https://www.instagram.com/bandido_iraq2/" target="_blank" rel="noreferrer"><span className="link-icon"><Instagram/></span><span className="link-text"><b>Instagram</b><small dir="ltr">@bandido_iraq2</small></span><ArrowLeft size={18}/></a>
           </div></section>
           <section className="reveal public-gallery" aria-label="معرض الصور"><h2 className="section-label">معرض الصور</h2><ImageCarousel images={postImages(visiblePosts)}/><PostMosaic posts={visiblePosts} slots={mosaicSlots} galleryImages={mosaicImages}/>{managedGalleries.filter((gallery) => gallery.position !== 'before-posts').map((gallery) => <ManagedGalleryView key={gallery.id} gallery={gallery} data={managedGalleryData[gallery.id]} posts={visiblePosts} themeId={theme}/>)}</section>
-          <section className="reveal home-post-feed" aria-label="المنشورات">{managedGalleries.filter((gallery) => gallery.position === 'before-posts').map((gallery) => <ManagedGalleryView key={gallery.id} gallery={gallery} data={managedGalleryData[gallery.id]} posts={visiblePosts} themeId={theme}/>)}
+          <section className="home-post-feed" aria-label="المنشورات">{managedGalleries.filter((gallery) => gallery.position === 'before-posts').map((gallery) => <ManagedGalleryView key={gallery.id} gallery={gallery} data={managedGalleryData[gallery.id]} posts={visiblePosts} themeId={theme}/>)}
             <div className="home-feed-heading"><h2 className="section-label">المنشورات</h2><Link to="/posts">كل المنشورات <ArrowLeft size={16}/></Link></div>
             <div className="post-feed-grid">{visiblePosts.map((post) => <PostCard key={post.id} post={post} themeId={theme} enabled={!!runtime && post.status !== 'fallback'}/>)}</div>
           </section>
@@ -629,7 +633,7 @@ function ThemeControlCenter({ db, user }: { db: Firestore; user: User }) {
       const schedules = schedulesFromDates();
       const active = nextMode === 'manual' ? nextTheme : activeScheduledTheme(schedules) || automaticSeasonalTheme();
       const themeUpdatedAt = new Date().toISOString();
-      await setDoc(doc(db, 'settings', 'public'), { globalTheme: active, themeUpdatedAt, officialTheme: seasonalById[active] ? active : null, themeControl: { officialTheme: seasonalById[active] ? active : null, mode: nextMode, schedules, updatedAt: themeUpdatedAt }, updatedAt: themeUpdatedAt, updatedBy: user.uid }, { merge: true });
+      await setDoc(doc(db, 'settings', 'public'), { globalTheme: active, themeUpdatedAt, officialTheme: seasonalById[active] ? active : null, themeControl: { themeId: active, officialTheme: seasonalById[active] ? active : null, mode: nextMode, schedules, updatedAt: themeUpdatedAt }, updatedAt: themeUpdatedAt, updatedBy: user.uid }, { merge: true });
       setSelectedTheme(active); setMode(nextMode); setMessage(`تم تفعيل «${ALL_THEMES.find((item) => item.id === active)?.label || active}» للجميع عبر Firestore.`);
     } catch { setMessage('تعذر حفظ إعداد الثيم.'); }
   };
